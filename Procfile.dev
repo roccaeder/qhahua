@@ -1,2 +1,3 @@
 web: bin/rails server
 css: bin/rails tailwindcss:watch
+etl: cd pipeline && ETL_DATABASE_URL=postgresql:///qhahua_development uv run python -m qhahua_etl.worker

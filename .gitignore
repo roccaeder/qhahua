@@ -36,3 +36,10 @@
 
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# Python (pipeline/)
+/pipeline/.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

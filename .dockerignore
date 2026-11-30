@@ -46,6 +46,9 @@
 # Ignore development files
 /.devcontainer
 
+# Ignore the Python pipeline (it gets its own image)
+/pipeline
+
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*

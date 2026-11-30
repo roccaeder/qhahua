@@ -1,0 +1,30 @@
+[project]
+name = "qhahua-etl"
+version = "0.1.0"
+description = "Worker ETL de Qhahua: escucha pipeline_jobs en Postgres"
+readme = "README.md"
+authors = [
+    { name = "Eder", email = "rocca.eder@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "boto3>=1.44.15",
+    "fastexcel>=0.21.0",
+    "jsonschema>=4.26.0",
+    "polars>=2.2.0",
+    "psycopg[binary]>=3.3.9",
+]
+
+[project.scripts]
+qhahua-etl = "qhahua_etl.worker:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
