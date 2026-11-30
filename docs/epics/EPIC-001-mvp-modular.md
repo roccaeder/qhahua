@@ -1,0 +1,293 @@
+# EPIC-001 · MVP modular de Qhahua
+
+| | |
+| --- | --- |
+| **Estado** | Borrador para revisión |
+| **Fuente** | Diseño "Radar de Importación · Módulos del MVP" v1 (26-nov-2026) |
+| **Stack** | Rails 8.1 (Hotwire, Tailwind, Solid Queue/Cache) · PostgreSQL 16 · Python 3.14 (`uv`, Polars) · Cloudflare R2 |
+
+## Objetivo
+
+Que un analista pueda **subir el Excel de Veritrade**, ver cómo se procesa, **revisar a mano** lo que el sistema no clasificó con confianza, **consultar la lista completa** con filtros, ver **gráficos y el simulador de costo puesto**, y **descargar** lo filtrado en Excel. Todo separado por empresa (multiempresa) y construido como módulos que se pueden extender sin tocar el interior de los demás.
+
+## Alcance
+
+Siete módulos: Shared, Identity, Catalog, Ingestion, Records, Review, Exports y Analytics (ver `CLAUDE.md` §2). El worker Python procesa los trabajos `ingest`, `reapply_rules` y `export`.
+
+## Fuera de alcance
+
+- Simulador "desde góndola" (PVP → Target FOB): requiere precios retail, que aún no existen.
+- Scraping de tiendas y ventas del ERP (módulos futuros).
+- Clasificación por modelo de ML: el MVP usa reglas y similitud de texto, y deja la estrategia preparada.
+- `packwerk` (solo cuando crezca el equipo).
+
+## Principios que aplican a toda la epic
+
+- Regla de dependencias entre módulos: fachadas y eventos, nunca tablas ajenas.
+- Toda tabla de negocio con `organization_id`; test de aislamiento por recurso.
+- Dinero en `BigDecimal`/`Decimal`, nunca `Float`. Paginación por cursor, nunca `OFFSET`.
+- SOLID, Clean Code y los patrones indicados en `CLAUDE.md` §3, sin sobreingeniería.
+- Cada historia termina con `/cerrar-tarea`; git y PRs los hace la persona.
+
+---
+
+## Decisiones abiertas (resolver antes de empezar la fase indicada)
+
+| # | Tema | Contexto | Propuesta | Fase |
+| --- | --- | --- | --- | --- |
+| D1 | Nombre del paquete Python | El diseño dice `pipeline/radar_etl/`; el repo ya usa `pipeline/src/qhahua_etl/`. | Mantener `qhahua_etl` y la misma estructura interna. | F0 |
+| D2 | Namespace de `User`, `Session` y `Current` | El diseño los pone en `app/models/identity/` y `app/shared/`; el generador de Rails 8 los crea en la raíz (`User`, `Session`, `Current`). | Dejar `User`, `Session` y `Current` donde los crea Rails (menos fricción con el generador y las gemas) y poner `Organization` y `Membership` en `Identity::`. | F1 |
+| D3 | Correo (SES) | El diseño usa SES para recuperar contraseña y avisar descargas; la guía inicial decía "sin correo por ahora". | Usar Action Mailer con `letter_opener` en desarrollo y SES al desplegar. | F1 |
+| D4 | `citext` para `users.email_address` | El ERD usa `citext`; la extensión no está habilitada. | Migración que habilite `citext`, o `string` con índice único sobre `lower(email_address)`. | F1 |
+| D5 | Particionado de `normalized_import_items` | PK compuesta con `period_month`: implica tabla particionada. | Particionar por mes y pasar a `structure.sql` en la misma historia. | F3 |
+| D6 | Chart.js | Sin Node: cargarlo por importmap. | `bin/importmap pin chart.js`. | F7 |
+| D7 | Roles | owner, admin, analyst y viewer. | Definir la matriz de permisos por recurso en ID-04. | F1 |
+
+---
+
+## Mapa de fases
+
+```text
+F0 Fundaciones ─▶ F1 Identity ─▶ F2 Catalog ─▶ F3 Ingestion ─┬─▶ F4 Records ─▶ F6 Exports
+                                                             ├─▶ F5 Review
+                                                             └─▶ F7 Analytics
+```
+
+F4, F5 y F7 pueden avanzar en paralelo una vez terminada F3. F6 necesita F4 (reutiliza `Records::Filter`).
+
+Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimación inicial, se ajusta al refinar).
+
+---
+
+## F0 · Fundaciones (Shared y Sprint 0)
+
+### SH-01 · Contratos JSON Schema Rails ↔ Python (R-0.4) · M
+- Carpeta `contracts/` con `ingest.schema.json`, `reapply_rules.schema.json` y `export.schema.json` para el `payload` de `pipeline_jobs`.
+- Validación en Ruby antes de encolar y en Python al tomar el trabajo, con los mismos fixtures en `contracts/fixtures/`.
+- **Aceptación:** un payload inválido se rechaza en ambos lados con un error claro; los fixtures válidos pasan en ambos.
+
+### SH-02 · Job de Python en el CI (R-0.5) · S
+- Job `pipeline` en `.github/workflows/ci.yml`: `uv sync`, `ruff check`, `ruff format --check`, `mypy src`, `pytest`.
+- Agregarlo a los checks obligatorios del ruleset de `main`.
+- **Aceptación:** un error de tipos o de lint en Python hace fallar el PR.
+
+### SH-03 · `Money` y regla contra `Float` (R-0.6) · M
+- **Patrón:** Value Object. `Money` inmutable sobre `BigDecimal`, redondeo HALF_UP, moneda explícita (USD, PEN), aritmética y comparación.
+- Initializer de `BigDecimal` con modo de redondeo HALF_UP.
+- Cop de RuboCop `NoFloatMoney` que marca `Float`/`to_f` en atributos o columnas de dinero.
+- **Aceptación:** tests de redondeo en los límites (x.xx5); el cop falla sobre un ejemplo con `to_f`.
+
+### SH-04 · `Result` y `EventBus` · S
+- `Result.ok(value)` / `Result.fail(code, details)` con `success?`, `value`, `error`.
+- `EventBus.publish/subscribe` sobre `ActiveSupport::Notifications`, con nombres `<modulo>.<hecho>` y payload validado (claves obligatorias).
+- `config/initializers/event_subscriptions.rb` vacío y documentado.
+- **Aceptación:** tests de publicación/suscripción; un suscriptor que falla no rompe al publicador (se registra el error).
+
+### SH-05 · `OrganizationScoped` y test de aislamiento · M
+- Concern que exige `organization_id`, agrega `belongs_to :organization` y scope por `Current.organization`.
+- Test de aislamiento reutilizable: dado un recurso, verifica que la organización B no lo lee ni lo modifica.
+- **Aceptación:** consultar un modelo con el concern sin `Current.organization` lanza un error explícito.
+- **Depende de:** ID-02.
+
+---
+
+## F1 · Identity (login y accesos)
+
+### ID-01 · Autenticación con el generador de Rails 8 · M
+- `bin/rails generate authentication`: `users`, `sessions`, login, logout y recuperación de contraseña.
+- `rate_limit` de 10 intentos cada 3 minutos en el login; mensaje de error que no revela qué dato falló.
+- Vistas con Tailwind.
+- **Aceptación:** login, logout y recuperación funcionan; el intento 11 en 3 minutos se bloquea; tests de controlador.
+- **Decisiones:** D2, D3, D4.
+
+### ID-02 · Organizaciones y membresías · M
+- `Identity::Organization` (`name`, `slug` único) y `Identity::Membership` (`user`, `organization`, `role`).
+- `Current.organization` resuelto desde la URL `/o/:slug`; un usuario sin membresía recibe 404.
+- **Aceptación:** un usuario ve solo sus organizaciones; tests de modelo y de acceso.
+
+### ID-03 · Elegir organización tras el login · S
+- Una sola organización: entra directo. Varias: pantalla para elegir.
+- **Aceptación:** sigue el flujo "¿Más de una organización?" del diseño.
+
+### ID-04 · Policies y roles · M
+- **Patrón:** Policy Object. `ApplicationPolicy` base y una por recurso (`ImportBatchPolicy`, `ReviewItemPolicy`…).
+- Matriz de permisos owner/admin/analyst/viewer (decisión D7), documentada en la policy base.
+- **Aceptación:** un viewer no puede subir archivos ni decidir revisiones; tests por rol.
+
+### ID-05 · Fachada `Identity` · S
+- `Identity.authenticate(email:, password:)` devuelve `Result`; el controlador de sesiones la usa.
+- **Aceptación:** el controlador no conoce `User.authenticate_by`; test de la fachada.
+
+---
+
+## F2 · Catalog (catálogo y entidades)
+
+### CA-01 · Taxonomía de 3 niveles · M
+- **Patrón:** Composite. `categories` → `subcategories` → `product_families` (con `comparable_unit`).
+- CRUD básico para admin; todo por organización.
+- **Aceptación:** árbol completo navegable; no se puede borrar un nodo con hijos o registros asociados.
+
+### CA-02 · Importadores, proveedores canónicos y alias · M
+- `importers` (RUC único por organización), `canonical_suppliers`, `supplier_aliases` (`raw_name`, `similarity_score`, `review_status`).
+- Búsqueda por similitud con `pg_trgm` y `unaccent`.
+- **Aceptación:** "ACME CO., LTD" y "Acme Co Ltd" se proponen como el mismo proveedor; test con datos reales anonimizados.
+
+### CA-03 · Reglas de clasificación y listas de exclusión · M
+- `classification_rules` (`rule_type`, `pattern`, `priority`, `source`) y `exclusion_lists`.
+- Fachada `Catalog.add_rule(...)` y `Catalog.merge_suppliers(...)`.
+- **Aceptación:** la regla de mayor prioridad gana; una regla creada desde Review queda con `source: "review"`.
+
+### CA-04 · Repository para Python · M
+- **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee reglas, exclusiones y alias con SQL, sin conocer Active Record.
+- **Aceptación:** tests de Python con una base de prueba; tipado estricto.
+
+### CA-05 · Estrategias de clasificación en Python · L
+- **Patrón:** Strategy. `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
+- Encadenamiento: la primera estrategia con confianza suficiente gana.
+- **Aceptación:** tests por estrategia y del encadenamiento; agregar una estrategia no modifica las existentes.
+
+---
+
+## F3 · Ingestion (carga del Excel)
+
+### IN-01 · Subida directa a R2 · M
+- Active Storage con servicio R2 (`local` en desarrollo); direct upload desde Stimulus (`upload`) de hasta 200 MB sin pasar por Rails.
+- Credenciales en `credentials`; CORS del bucket para el dominio.
+- **Aceptación:** un archivo de 200 MB sube sin saturar Puma; tipo y tamaño validados.
+
+### IN-02 · Lote de importación y máquina de estados · M
+- **Patrones:** Facade + State Machine. `Ingestion.register_batch(org:, user:, blob:)` crea `import_batches` en `pending`.
+- Transiciones `pending → queued → processing → completed | failed`, cada una validada.
+- Huella `file_sha256`: el mismo archivo no se procesa dos veces.
+- **Aceptación:** una transición inválida devuelve `Result.fail`; un archivo duplicado se rechaza con un mensaje claro.
+
+### IN-03 · Cola `pipeline_jobs` y despacho · M
+- Tabla `pipeline_jobs` (`kind`, `status`, `payload`, intentos, error); `Ingestion::DispatchJob` inserta el trabajo y hace `NOTIFY`.
+- Worker Python: `LISTEN`, toma trabajos con `FOR UPDATE SKIP LOCKED`, despacha por `kind`, reintenta con backoff y marca `failed` con el error.
+- Al arrancar, procesa los trabajos pendientes (un `NOTIFY` perdido no deja trabajo colgado).
+- **Aceptación:** dos workers no toman el mismo trabajo; un worker que se reinicia recupera lo pendiente.
+
+### IN-04 · Adapter de Veritrade y etapas del pipeline · L
+- **Patrones:** Adapter + Pipeline. Adapter por formato de Veritrade (cabecera con periodo y registros declarados; 30 columnas).
+- Etapas independientes y probables por separado: convertir (Excel → Parquet en R2), normalizar, excluir, clasificar (CA-05), cargar.
+- Cada fila original va a `raw_customs_records` (con `validation_errors`).
+- **Aceptación:** un Excel real de ejemplo produce `rows_read`, `rows_loaded` y `rows_rejected` correctos; las filas inválidas quedan con su error.
+
+### IN-05 · Tabla `normalized_import_items` · L
+- Tabla particionada por `period_month` (decisión D5) con todas las columnas del ERD "Dónde queda la información del Excel de Veritrade"; cambio a `structure.sql`.
+- Carga con `COPY` y upsert idempotente; cálculo de `freight_usd`, `insurance_usd` y `landed_unit_usd`; marca de `is_outlier`.
+- **Aceptación:** recargar el mismo lote no duplica filas; montos en `numeric`; índices para los filtros de Records.
+
+### IN-06 · Progreso en vivo · M
+- **Patrón:** Observer. `ProgressBroadcastJob` lee `progress` cada 2 s y emite un Turbo Stream con la barra (controlador Stimulus `progress`).
+- **Aceptación:** la barra avanza sin recargar; al terminar muestra el resumen de la carga.
+
+### IN-07 · Errores por fila y reintento · M
+- Pantalla con errores por fila (paginada por cursor) y botón para reintentar un lote `failed`.
+- **Aceptación:** reintentar no duplica datos; los errores muestran fila, columna y motivo.
+
+### IN-08 · Evento `ingestion.batch_completed` y retención · S
+- Publicar el evento al completar; ítems de baja confianza → `review_items`.
+- Retención de `raw_customs_records` por 90 días (job recurrente); el original queda en R2.
+- **Aceptación:** los suscriptores de Review y Analytics reciben el evento; el job de retención borra solo lo vencido.
+
+---
+
+## F4 · Records (lista completa)
+
+### RE-01 · `Records::Filter` · M
+- **Patrón:** Filter Object. Objeto validado (familia, rango de fechas, importador, proveedor, país, partida) que se serializa a la URL y se reutiliza en la descarga.
+- **Aceptación:** filtros inválidos muestran errores sin consultar la base; ida y vuelta URL ↔ objeto sin pérdida.
+
+### RE-02 · `Records::SearchQuery` con cursor · M
+- **Patrón:** Query Object. Paginación keyset de 50 filas, sin `OFFSET`; siempre por organización.
+- **Aceptación:** con 1 millón de filas, la página 1 000 responde igual de rápido que la primera (verificado con `EXPLAIN`).
+
+### RE-03 · Pantalla de la lista · M
+- Tabla en un Turbo Frame que se filtra sin recargar; **Presenter** para montos y fechas.
+- **Aceptación:** los filtros actualizan solo la tabla; los montos se ven con su moneda y el redondeo correcto.
+
+---
+
+## F5 · Review (análisis manual)
+
+### RV-01 · Cola de revisión · M
+- Lista ordenada por número de filas afectadas; cada ítem con el texto original y 3 sugerencias.
+- Atajos de teclado (Stimulus `review_shortcuts`).
+- **Aceptación:** se puede revisar un ítem completo solo con el teclado.
+
+### RV-02 · Comandos de decisión · L
+- **Patrón:** Command. `AcceptSuggestion`, `Reclassify`, `Exclude`, `MergeSupplier` y `FixUnit`, registrados en `Review::COMMANDS`.
+- Fachada `Review.decide(item:, command:, params:)`: ejecuta, guarda `review_decisions` (auditable) y publica `review.decided`.
+- Cada decisión crea su regla en Catalog con `Catalog.add_rule`.
+- **Aceptación:** agregar un comando nuevo no modifica los existentes; tests por comando.
+
+### RV-03 · Deshacer una decisión · M
+- `reverted_at` en `review_decisions`; deshacer revierte la regla y vuelve a encolar la reclasificación.
+- **Aceptación:** deshacer y rehacer deja los datos como estaban.
+
+### RV-04 · Reclasificación automática · M
+- Suscriptor de `review.decided` que encola `reapply_rules`; Python reclasifica desde el Parquet, sin releer el Excel.
+- **Aceptación:** tras una decisión, los registros afectados cambian de familia sin intervención manual.
+
+---
+
+## F6 · Exports (descarga de Excel)
+
+### EX-01 · Pedido de exportación · M
+- **Patrón:** Command asíncrono. `Exports.request(kind:, filter:)` crea `export_requests` en `queued` y un `pipeline_jobs` de tipo `export`.
+- **Aceptación:** la pantalla muestra "Preparando tu archivo" al instante.
+
+### EX-02 · Exportaciones con Template Method · M
+- **Patrón:** Template Method. `BaseExport` (Ruby y Python) define el proceso; `RecordsExport` y `MarketShareExport` definen columnas y consulta.
+- Python genera el `.xlsx` con Polars y lo sube a R2. Si supera 1 048 576 filas, ofrece CSV.
+- **Aceptación:** el Excel respeta exactamente el filtro de la pantalla; una exportación nueva es solo una subclase.
+
+### EX-03 · Aviso y enlace firmado · S
+- Turbo Stream con enlace firmado de 24 h y correo (decisión D3).
+- **Aceptación:** el enlace caduca a las 24 h; solo lo usa la organización dueña.
+
+---
+
+## F7 · Analytics (gráficos y simulador)
+
+### AN-01 · Vistas materializadas · M
+- `mv_family_month_prices` (p25, p50 y p75 de FOB por familia y mes) y `mv_importer_month`.
+- Suscriptor de `ingestion.batch_completed` que refresca las vistas (`CONCURRENTLY`) y sube `data_version`.
+- **Aceptación:** los datos del gráfico coinciden con un cálculo manual sobre una muestra.
+
+### AN-02 · Query Objects y ChartBuilder · M
+- **Patrones:** Query Object (uno por pregunta: precio FOB en el tiempo, participación por importador, proveedores nuevos) + Builder (`ChartBuilder` arma el JSON para Chart.js).
+- **Aceptación:** un gráfico nuevo = una query más su entrada en el builder.
+
+### AN-03 · Dashboard con caché · M
+- **Patrón:** Cache-aside. Solid Cache con clave `[org, data_version, filtro]`; Turbo Frame y Stimulus `chart` (decisión D6).
+- **Aceptación:** la segunda carga sale de la caché; una carga nueva de datos la invalida.
+
+### AN-04 · Descargar gráfico como PNG · S
+- `chart.toBase64Image()` desde el controlador Stimulus, sin servidor ni cola.
+- **Aceptación:** la imagen descargada coincide con lo que se ve en pantalla.
+
+### AN-05 · Simulador de costo puesto "desde importación" · L
+- **Patrón:** Strategy por régimen aduanero. FOB → costo puesto → precio mínimo de venta para un margen objetivo; escenarios guardados en `landed_cost_scenarios`.
+- **Aceptación:** resultados verificados contra un cálculo de referencia hecho a mano; todo en `Money`.
+
+---
+
+## Transversales
+
+| ID | Historia | Tamaño |
+| --- | --- | --- |
+| TR-01 | Test de aislamiento entre organizaciones para cada recurso nuevo (se amplía en cada historia) | continuo |
+| TR-02 | Datos de ejemplo (`db/seeds.rb`) con una organización, usuarios por rol y un Excel de muestra anonimizado | S |
+| TR-03 | Logs estructurados en el worker Python (lote, etapa, duración) | S |
+| TR-04 | Despliegue con Kamal: imagen de Rails e imagen del worker Python | L |
+
+---
+
+## Cómo trabajar esta epic
+
+1. Resolver las decisiones abiertas de la fase antes de empezarla.
+2. Una historia = una rama = un PR, con su ID en el nombre de la rama (`feat/id-02-organizaciones`).
+3. Claude implementa en el árbol de trabajo y cierra con `/cerrar-tarea`; la persona revisa, commitea y abre el PR; la otra persona aprueba.
+4. Al cerrar una fase, revisar si el diseño sigue vigente y actualizar esta epic.
