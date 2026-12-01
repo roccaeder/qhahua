@@ -92,7 +92,7 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - **Aceptación:** tests de redondeo en los límites (x.xx5); el cop falla sobre un ejemplo con `to_f`.
 
 ### SH-04 · `Result` y `EventBus` · S
-- `Result.ok(value)` / `Result.fail(code, details)` con `success?`, `value`, `error`.
+- `Result.ok(value)` / `Result.failure(code, details)` con `success?`, `value`, `error`.
 - `EventBus.publish/subscribe` sobre `ActiveSupport::Notifications`, con nombres `<modulo>.<hecho>` y payload validado (claves obligatorias).
 - `config/initializers/event_subscriptions.rb` vacío y documentado.
 - **Aceptación:** tests de publicación/suscripción; un suscriptor que falla no rompe al publicador (se registra el error).
@@ -181,7 +181,7 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - **Patrones:** Facade + State Machine. `Ingestion.register_batch(org:, user:, blob:)` crea `import_batches` en `pending`.
 - Transiciones `pending → queued → processing → completed | failed`, cada una validada.
 - Huella `file_sha256`: el mismo archivo no se procesa dos veces.
-- **Aceptación:** una transición inválida devuelve `Result.fail`; un archivo duplicado se rechaza con un mensaje claro.
+- **Aceptación:** una transición inválida devuelve `Result.failure`; un archivo duplicado se rechaza con un mensaje claro.
 
 ### IN-03 · Cola `pipeline_jobs` y despacho · M
 - Tabla `pipeline_jobs` (`kind`, `status`, `payload`, intentos, error); `Ingestion::DispatchJob` inserta el trabajo y hace `NOTIFY`.

@@ -16,6 +16,13 @@ module Qhahua
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
+    # app/shared (Result, EventBus, Money…) se carga una sola vez y no se recarga en
+    # desarrollo: así se puede usar desde los initializers (event_subscriptions.rb) y
+    # las suscripciones no se duplican al recargar. Por la misma razón, Shared no puede
+    # depender de clases recargables del resto de la app (CLAUDE.md §2).
+    # Si cambias algo en app/shared, reinicia bin/dev.
+    config.autoload_once_paths << "#{root}/app/shared"
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

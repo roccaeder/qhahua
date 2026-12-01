@@ -62,6 +62,23 @@ pipeline/src/qhahua_etl/<modulo>/   # ingestion/, catalog/, exports/, shared/
 
 El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply_rules`, `export`). Un `kind` nuevo = un handler nuevo, sin tocar los existentes.
 
+### Shared: `Result` y `EventBus`
+
+`app/shared/` se carga **una sola vez** (`autoload_once_paths`): se puede usar desde los initializers, no se recarga en desarrollo (si lo cambias, reinicia `bin/dev`) y **no puede usar clases del resto de la app**.
+
+```ruby
+# Toda fachada o servicio devuelve un Result
+Result.ok(batch)                                   # éxito
+Result.failure(:duplicate_file, sha256: digest)    # falla esperada (código Symbol + detalles)
+result.success? / result.failure? / result.value / result.error / result.details
+# result.value en una falla lanza Result::NoValue
+
+# Un módulo avisa un hecho; otros reaccionan sin conocerlo
+EventBus.publish("ingestion.batch_completed", organization_id: org.id, batch_id: batch.id)
+```
+
+Las suscripciones van **todas** en `config/initializers/event_subscriptions.rb`, y cada una solo encola un job. Nombres de evento: `<modulo>.<hecho_en_pasado>`. El payload siempre lleva `organization_id`. Si un suscriptor falla, el error se reporta con `Rails.error` y los demás siguen. En tests, cancela las suscripciones con `EventBus.unsubscribe` en el `teardown`.
+
 ---
 
 ## 3. Principios de diseño
@@ -80,7 +97,7 @@ El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply_rules`, `
 - Métodos cortos que hacen una cosa; un nivel de abstracción por método.
 - Sin números ni textos mágicos: constantes con nombre.
 - Sin comentarios que repiten el código; comenta el **por qué**.
-- Errores explícitos: los servicios devuelven `Result.ok(valor)` / `Result.fail(:motivo, detalles)`; las excepciones quedan para lo excepcional.
+- Errores explícitos: los servicios devuelven `Result.ok(valor)` / `Result.failure(:motivo, detalles)`; las excepciones quedan para lo excepcional.
 - Sin código muerto ni código comentado.
 - Regla del boy scout, **solo dentro del alcance** de la tarea.
 
