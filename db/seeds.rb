@@ -1,9 +1,14 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Datos de ejemplo. Se pueden correr varias veces sin duplicar nada:
+#   bin/rails db:seed
+
+if Rails.env.development?
+  # Solo para entrar en local. Nunca se crea en test ni en producción.
+  dev_email = "admin@qhahua.test"
+  dev_password = "qhahua-dev-2026"
+
+  User.find_or_create_by!(email_address: dev_email) do |user|
+    user.password = dev_password
+  end
+
+  puts "Usuario de desarrollo: #{dev_email} / #{dev_password}"
+end
