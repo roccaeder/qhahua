@@ -23,6 +23,11 @@ module Qhahua
     # Si cambias algo en app/shared, reinicia bin/dev.
     config.autoload_once_paths << "#{root}/app/shared"
 
+    # La interfaz va en español. rails-i18n trae los mensajes estándar de Rails
+    # (validaciones, fechas, números) y solo carga los idiomas de esta lista.
+    config.i18n.available_locales = [ :es ]
+    config.i18n.default_locale = :es
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
