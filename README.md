@@ -80,9 +80,18 @@ bin/setup --skip-server
 
 # 3. Dependencias del pipeline (uv descarga Python 3.14 si no lo tienes)
 cd pipeline && uv sync && cd ..
+
+# 4. Usuario de ejemplo para entrar en local (solo existe en desarrollo)
+bin/rails db:seed
 ```
 
 `config/database.yml` no necesita cambios: con el Postgres de Homebrew, Rails se conecta con tu usuario de macOS, sin contraseña.
+
+### Entrar a la app en desarrollo
+
+- Usuario: `admin@qhahua.test` · Contraseña: `qhahua-dev-2026` (lo crea `bin/rails db:seed`).
+- No hay registro público: los usuarios entran por invitación (issue #19).
+- **Correos:** en desarrollo no se envían; se abren en el navegador con `letter_opener` (por ejemplo, el de recuperación de contraseña). También se pueden ver en <http://localhost:3000/rails/mailers>.
 
 ---
 
