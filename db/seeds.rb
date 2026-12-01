@@ -12,3 +12,11 @@ if Rails.env.development?
 
   puts "Usuario de desarrollo: #{dev_email} / #{dev_password}"
 end
+
+if Rails.env.development?
+  user = User.find_by!(email_address: "admin@qhahua.test")
+  organization = Identity::Organization.find_or_create_by!(slug: "acme") { |org| org.name = "Acme S.A.C." }
+  Identity::Membership.find_or_create_by!(user: user, organization: organization) { |m| m.role = :owner }
+
+  puts "Empresa de ejemplo: #{organization.name} (/o/#{organization.slug})"
+end
