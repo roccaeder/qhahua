@@ -11,6 +11,11 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # Toda ruta de negocio vive bajo /o/:slug (la empresa va en la URL).
+  scope "/o/:slug", module: :identity do
+    get "/", to: "organizations#show", as: :organization
+  end
+
   # Inicio provisional tras el login; lo reemplaza la elección de empresa (#16).
   root "home#show"
 end
