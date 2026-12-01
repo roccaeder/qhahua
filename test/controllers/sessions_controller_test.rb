@@ -30,6 +30,13 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil cookies[:session_id]
   end
 
+  test "create ignores values that are not plain strings" do
+    post session_path, params: { email_address: [ @user.email_address ], password: { value: "password" } }
+
+    assert_redirected_to new_session_path
+    assert_nil cookies[:session_id]
+  end
+
   test "the error message is the same for a wrong email and a wrong password" do
     post session_path, params: { email_address: "nobody@example.com", password: "password" }
     wrong_email_message = flash[:alert]

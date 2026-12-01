@@ -38,15 +38,16 @@ module Authentication
       session.delete(:return_to_after_authenticating) || root_url
     end
 
+    # La sesión la crea la fachada Identity; aquí solo se guarda en la cookie.
     def start_new_session_for(user)
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
+      Identity.start_session(user: user, user_agent: request.user_agent, ip_address: request.remote_ip).value.tap do |session|
         Current.session = session
         cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
       end
     end
 
     def terminate_session
-      Current.session.destroy
+      Identity.end_session(Current.session)
       cookies.delete(:session_id)
     end
 end

@@ -7,8 +7,12 @@ class SessionsController < ApplicationController
   end
 
   def create
-    if user = User.authenticate_by(params.permit(:email_address, :password))
-      start_new_session_for user
+    # permit solo deja pasar valores simples (descarta arrays u objetos enviados a propósito).
+    credentials = params.permit(:email_address, :password)
+    result = Identity.authenticate(email_address: credentials[:email_address], password: credentials[:password])
+
+    if result.success?
+      start_new_session_for result.value
       redirect_to after_authentication_url
     else
       # Mismo mensaje si falla el correo o la contraseña: no revela qué dato existe.
