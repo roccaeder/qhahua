@@ -36,12 +36,12 @@ Siete módulos: Shared, Identity, Catalog, Ingestion, Records, Review, Exports y
 | # | Tema | Contexto | Propuesta | Fase |
 | --- | --- | --- | --- | --- |
 | D1 | Nombre del paquete Python | El diseño dice `pipeline/radar_etl/`; el repo ya usa `pipeline/src/qhahua_etl/`. | Mantener `qhahua_etl` y la misma estructura interna. | F0 |
-| D2 | Namespace de `User`, `Session` y `Current` | El diseño los pone en `app/models/identity/` y `app/shared/`; el generador de Rails 8 los crea en la raíz (`User`, `Session`, `Current`). | Dejar `User`, `Session` y `Current` donde los crea Rails (menos fricción con el generador y las gemas) y poner `Organization` y `Membership` en `Identity::`. | F1 |
-| D3 | Correo (SES) | El diseño usa SES para recuperar contraseña y avisar descargas; la guía inicial decía "sin correo por ahora". | Usar Action Mailer con `letter_opener` en desarrollo y SES al desplegar. | F1 |
-| D4 | `citext` para `users.email_address` | El ERD usa `citext`; la extensión no está habilitada. | Migración que habilite `citext`, o `string` con índice único sobre `lower(email_address)`. | F1 |
+| D2 | Namespace de `User`, `Session` y `Current` | El diseño los pone en `app/models/identity/` y `app/shared/`; el generador de Rails 8 los crea en la raíz (`User`, `Session`, `Current`). | ✅ **Resuelta (30-nov-2026):** `User`, `Session` y `Current` donde los crea Rails; `Organization` y `Membership` en `Identity::`. | F1 |
+| D3 | Correo (SES) | El diseño usa SES para recuperar contraseña y avisar descargas; la guía inicial decía "sin correo por ahora". | ✅ **Resuelta:** Action Mailer con `letter_opener` en desarrollo; SES al desplegar (TR-04). | F1 |
+| D4 | `citext` para `users.email_address` | El ERD usa `citext`; la extensión no está habilitada. | ✅ **Resuelta:** columna `string`, normalizada en Rails (`strip.downcase`, como el generador) con índice único. Sin `citext`. | F1 |
 | D5 | Particionado de `normalized_import_items` | PK compuesta con `period_month`: implica tabla particionada. | Particionar por mes y pasar a `structure.sql` en la misma historia. | F3 |
 | D6 | Chart.js | Sin Node: cargarlo por importmap. | `bin/importmap pin chart.js`. | F7 |
-| D7 | Roles | owner, admin, analyst y viewer. | Definir la matriz de permisos por recurso en ID-04. | F1 |
+| D7 | Roles | owner, admin, analyst y viewer. | ✅ **Resuelta:** owner = todo + borrar la empresa y cambiar dueños; admin = usuarios, catálogo y reglas; analyst = subir Excel, revisar, ver y descargar; viewer = ver y descargar. Se implementa en ID-04. | F1 |
 
 ---
 
@@ -54,6 +54,19 @@ F0 Fundaciones ─▶ F1 Identity ─▶ F2 Catalog ─▶ F3 Ingestion ─┬�
 ```
 
 F4, F5 y F7 pueden avanzar en paralelo una vez terminada F3. F6 necesita F4 (reutiliza `Records::Filter`).
+
+### Orden de trabajo (partes)
+
+Las historias de Shared se trabajan **justo antes de que alguien las use**, no todas al inicio. Así, la primera parte ya deja algo visible: iniciar sesión y elegir empresa.
+
+| Parte | Historias | Resultado visible |
+| --- | --- | --- |
+| 1 | SH-02, SH-04, ID-01 a ID-06, SH-05 | Login, recuperación de contraseña, empresas, roles y gestión de miembros |
+| 2 | F2 Catalog | Taxonomía, importadores y proveedores |
+| 3 | SH-01, SH-03, F3 Ingestion | Subir el Excel y verlo procesarse |
+| 4 | F4 Records, F6 Exports | Lista completa y descarga |
+| 5 | F5 Review | Cola de revisión |
+| 6 | F7 Analytics, transversales | Gráficos, simulador y despliegue |
 
 Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimación inicial, se ajusta al refinar).
 
@@ -83,15 +96,11 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - `config/initializers/event_subscriptions.rb` vacío y documentado.
 - **Aceptación:** tests de publicación/suscripción; un suscriptor que falla no rompe al publicador (se registra el error).
 
-### SH-05 · `OrganizationScoped` y test de aislamiento · M
-- Concern que exige `organization_id`, agrega `belongs_to :organization` y scope por `Current.organization`.
-- Test de aislamiento reutilizable: dado un recurso, verifica que la organización B no lo lee ni lo modifica.
-- **Aceptación:** consultar un modelo con el concern sin `Current.organization` lanza un error explícito.
-- **Depende de:** ID-02.
-
 ---
 
 ## F1 · Identity (login y accesos)
+
+> Incluye SH-05 (`OrganizationScoped`), que es de Shared pero necesita la tabla `organizations` de ID-02.
 
 ### ID-01 · Autenticación con el generador de Rails 8 · M
 - `bin/rails generate authentication`: `users`, `sessions`, login, logout y recuperación de contraseña.
@@ -105,6 +114,12 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - `Current.organization` resuelto desde la URL `/o/:slug`; un usuario sin membresía recibe 404.
 - **Aceptación:** un usuario ve solo sus organizaciones; tests de modelo y de acceso.
 
+### SH-05 · `OrganizationScoped` y test de aislamiento · M
+- Concern que exige `organization_id`, agrega `belongs_to :organization` y scope por `Current.organization`.
+- Test de aislamiento reutilizable: dado un recurso, verifica que la organización B no lo lee ni lo modifica.
+- **Aceptación:** consultar un modelo con el concern sin `Current.organization` lanza un error explícito.
+- **Depende de:** ID-02.
+
 ### ID-03 · Elegir organización tras el login · S
 - Una sola organización: entra directo. Varias: pantalla para elegir.
 - **Aceptación:** sigue el flujo "¿Más de una organización?" del diseño.
@@ -113,6 +128,12 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - **Patrón:** Policy Object. `ApplicationPolicy` base y una por recurso (`ImportBatchPolicy`, `ReviewItemPolicy`…).
 - Matriz de permisos owner/admin/analyst/viewer (decisión D7), documentada en la policy base.
 - **Aceptación:** un viewer no puede subir archivos ni decidir revisiones; tests por rol.
+
+### ID-06 · Gestión de miembros · M
+- El generador de Rails no incluye registro: los usuarios entran **por invitación**. Un owner o admin agrega a alguien por email y le asigna un rol; si el usuario no existe, se crea y recibe un enlace para definir su contraseña.
+- Cambiar el rol de un miembro y quitarlo de la empresa (sin borrar al usuario, que puede pertenecer a otras).
+- Siempre debe quedar al menos un owner.
+- **Aceptación:** invitar, cambiar rol y quitar funcionan según la matriz de D7; no se puede quitar al último owner; tests por rol.
 
 ### ID-05 · Fachada `Identity` · S
 - `Identity.authenticate(email:, password:)` devuelve `Result`; el controlador de sesiones la usa.
