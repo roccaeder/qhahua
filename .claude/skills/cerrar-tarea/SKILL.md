@@ -26,7 +26,7 @@ Corre solo lo que aplica a lo que cambió, y anota el resultado real de cada uno
 | Ruby / Rails | `bin/rubocop` y `bin/rails test` (y `bin/brakeman --no-pager -q` si tocaste controladores, vistas o SQL) |
 | `Gemfile` | `bin/bundler-audit` |
 | Migraciones | `bin/rails db:migrate` y revisa el diff de `db/schema.rb` |
-| Python | `cd pipeline && uv run ruff check . && uv run ruff format --check . && uv run mypy src && uv run pytest` |
+| Python | `cd pipeline && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` |
 
 Si algo falla, **arréglalo o repórtalo**. No digas que pasó si no lo corriste.
 

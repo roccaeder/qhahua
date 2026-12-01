@@ -168,12 +168,27 @@ bin/ci                   # todo lo anterior + auditorías, igual que el CI
 uv run pytest            # tests (aún no hay; pytest sale con código 5 si no encuentra ninguno)
 uv run ruff check .      # lint
 uv run ruff format .     # formato
-uv run mypy src          # tipos
+uv run mypy              # tipos (estricto, src y tests)
 ```
 
 ### CI
 
-`.github/workflows/ci.yml` por ahora solo revisa Rails (Brakeman, bundler-audit, importmap audit, RuboCop y tests). El job de Python llega con el issue R-0.5.
+`.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:
+
+| Job | Qué revisa |
+| --- | --- |
+| `scan_ruby` | Seguridad de Rails (Brakeman) y de las gemas (bundler-audit) |
+| `scan_js` | Seguridad de las dependencias JavaScript (importmap audit) |
+| `lint` | Estilo de Ruby (RuboCop) |
+| `test` | Tests de Rails |
+| `pipeline` | Python: `uv sync --locked` (falla si `uv.lock` está desactualizado), `ruff check`, `ruff format --check`, `mypy` (estricto, sobre `src` y `tests`) y `pytest` |
+
+Para correr en local lo mismo que el job `pipeline`:
+
+```bash
+cd pipeline
+uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
 
 ---
 
@@ -234,7 +249,7 @@ qhahua/
 - [x] R-0.1 · Aplicación Rails con Postgres y extensiones
 - [x] R-0.3 · Pipeline Python con worker `LISTEN pipeline_jobs`
 - [ ] R-0.4 · `contracts/` con JSON Schema y validación en Ruby y Python
-- [ ] R-0.5 · Job de Python en el CI (`pytest`, `ruff`, `mypy`)
+- [x] R-0.5 · Job de Python en el CI (`pytest`, `ruff`, `mypy`)
 - [ ] R-0.6 · Initializer de `BigDecimal` (redondeo HALF_UP) y cop `NoFloatMoney`
 
 ### Siguientes
