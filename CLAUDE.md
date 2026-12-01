@@ -47,6 +47,9 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 
 - Toda tabla de negocio tiene `organization_id` y se consulta desde `Current.organization`. **Ninguna consulta sale sin `organization_id`.**
 - Cada recurso nuevo se agrega al test de aislamiento entre organizaciones.
+- **Todo modelo de negocio incluye `OrganizationScoped`** (`app/models/concerns/`): limita las consultas a `Current.organization` y asigna la empresa a los registros nuevos. Sin empresa en contexto lanza `OrganizationScoped::MissingOrganizationContext`.
+- Jobs y tareas de mantenimiento fijan la empresa con `Current.set(organization: org) { … }`. No uses `unscoped` salvo en tests.
+- Test de aislamiento de un recurso nuevo, una línea: `assert_isolated_between_organizations MiModelo, attributes: { … }` (`test/test_helpers/organization_isolation_helper.rb`).
 
 ### Estructura de carpetas
 
