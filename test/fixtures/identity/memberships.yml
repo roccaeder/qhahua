@@ -1,0 +1,9 @@
+one_acme:
+  user: one
+  organization: acme
+  role: owner
+
+two_globex:
+  user: two
+  organization: globex
+  role: viewer
