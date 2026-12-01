@@ -7,6 +7,11 @@ es:
         email_address: "Correo electrónico"
         password: "Contraseña"
         password_confirmation: "Confirmación de contraseña"
+      identity/organization:
+        name: "Nombre"
+        slug: "Identificador en la URL"
+      identity/membership:
+        role: "Rol"
 
   sessions:
     new:
@@ -46,6 +51,16 @@ es:
       title: "Inicio"
       greeting: "Hola, %{email}"
       placeholder: "Aquí podrás elegir tu empresa y empezar a trabajar."
+
+  identity:
+    roles:
+      owner: "Propietario"
+      admin: "Administrador"
+      analyst: "Analista"
+      viewer: "Lector"
+    organizations:
+      show:
+        role: "Tu rol aquí: %{role}"
 
   layouts:
     application:
