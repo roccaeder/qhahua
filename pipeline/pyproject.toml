@@ -28,3 +28,16 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-ra"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F: errores comunes · I: imports ordenados · UP: sintaxis moderna
+# B: errores probables · SIM: simplificaciones
+select = ["E", "F", "I", "UP", "B", "SIM"]

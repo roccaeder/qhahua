@@ -13,7 +13,7 @@ ETL_DATABASE_URL=postgresql:///qhahua_development \
 
 uv run pytest                             # tests
 uv run ruff check . && uv run ruff format .
-uv run mypy src
+uv run mypy
 ```
 
 ## Variables de entorno

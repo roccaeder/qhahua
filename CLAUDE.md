@@ -122,7 +122,7 @@ El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply_rules`, `
 ### Python (`pipeline/`)
 
 - Python 3.14, gestionado con `uv` (`uv add`, nunca `pip`).
-- Tipado estricto: `uv run mypy src` sin errores. `uv run ruff check .` y `uv run ruff format .`.
+- Tipado estricto: `uv run mypy` sin errores (modo estricto, revisa `src` y `tests`). `uv run ruff check .` y `uv run ruff format .`.
 - Funciones puras en las etapas; el acceso a base de datos y R2 queda en `shared/` detrás de protocolos.
 - Polars para datos tabulares; `Decimal` para dinero.
 - Tomar trabajos con `SELECT … FOR UPDATE SKIP LOCKED`.
@@ -137,7 +137,7 @@ El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply_rules`, `
 | Estilo y seguridad Rails | `bin/rubocop`, `bin/brakeman --no-pager`, `bin/bundler-audit` |
 | Todo el CI local | `bin/ci` |
 | Tests Python | `cd pipeline && uv run pytest` |
-| Lint y tipos Python | `cd pipeline && uv run ruff check . && uv run ruff format --check . && uv run mypy src` |
+| Lint y tipos Python | `cd pipeline && uv run ruff check . && uv run ruff format --check . && uv run mypy` |
 
 - Todo servicio, comando, query object y política nuevos llevan test.
 - Bug corregido = test que lo reproduce.
