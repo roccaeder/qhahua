@@ -1,0 +1,52 @@
+# Textos de la interfaz. Los mensajes estándar de Rails (validaciones, fechas)
+# vienen de la gema rails-i18n.
+es:
+  activerecord:
+    attributes:
+      user:
+        email_address: "Correo electrónico"
+        password: "Contraseña"
+        password_confirmation: "Confirmación de contraseña"
+
+  sessions:
+    new:
+      title: "Iniciar sesión"
+      email_placeholder: "Tu correo electrónico"
+      password_placeholder: "Tu contraseña"
+      submit: "Iniciar sesión"
+      forgot_password: "¿Olvidaste tu contraseña?"
+    invalid_credentials: "Correo o contraseña incorrectos."
+    rate_limited: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+
+  passwords:
+    new:
+      title: "¿Olvidaste tu contraseña?"
+      email_placeholder: "Tu correo electrónico"
+      submit: "Enviar instrucciones"
+    edit:
+      title: "Define tu nueva contraseña"
+      password_placeholder: "Nueva contraseña"
+      confirmation_placeholder: "Repite la nueva contraseña"
+      submit: "Guardar"
+    instructions_sent: "Si el correo está registrado, te enviamos las instrucciones para cambiar tu contraseña."
+    updated: "Tu contraseña se cambió. Ya puedes iniciar sesión."
+    mismatch: "Las contraseñas no coinciden."
+    invalid_token: "El enlace no es válido o ya venció. Pide uno nuevo."
+    rate_limited: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+
+  passwords_mailer:
+    reset:
+      subject: "Cambia tu contraseña de Qhahua"
+      intro: "Recibimos un pedido para cambiar tu contraseña."
+      link_text: "Cambiar mi contraseña"
+      expires: "El enlace vence en %{time}. Si no lo pediste, ignora este correo."
+
+  home:
+    show:
+      title: "Inicio"
+      greeting: "Hola, %{email}"
+      placeholder: "Aquí podrás elegir tu empresa y empezar a trabajar."
+
+  layouts:
+    application:
+      sign_out: "Cerrar sesión"

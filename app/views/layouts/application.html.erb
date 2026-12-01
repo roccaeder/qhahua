@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.locale %>">
   <head>
     <title><%= content_for(:title) || "Qhahua" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,7 +24,18 @@
   </head>
 
   <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+    <% if authenticated? %>
+      <header class="container mx-auto px-5 py-4 flex justify-between items-center">
+        <span class="font-bold">Qhahua</span>
+        <%= button_to t(".sign_out"), session_path, method: :delete,
+              class: "text-sm text-gray-700 underline hover:no-underline cursor-pointer" %>
+      </header>
+    <% end %>
+
+    <main class="container mx-auto mt-28 px-5">
+      <div class="mx-auto md:w-2/3 w-full">
+        <%= render "shared/flash" %>
+      </div>
       <%= yield %>
     </main>
   </body>
