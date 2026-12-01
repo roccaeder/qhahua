@@ -44,8 +44,8 @@ Recorre el diff con esta lista y corrige lo que encuentres antes de entregar:
 
 ## 4. Proponer rama y commit
 
-- **Rama:** `<tipo>/<id-historia>-<descripcion-corta>`, en minúsculas y con guiones. Tipos: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `deps`. Ejemplo: `feat/id-02-organizaciones`.
-- **Mensaje:** primera línea en español, en tercera persona del presente, ≤ 72 caracteres, sin punto final (por ejemplo, "Agrega organizaciones y membresías con roles"). Cuerpo opcional que explica **por qué**. Referencia la historia (`Historia: ID-02`). **Sin** `Co-Authored-By` ni atribución a Claude.
+- **Rama:** `<tipo>/<numero-issue>-<descripcion-corta>`, en minúsculas y con guiones. Tipos: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `deps`. Ejemplo: `feat/14-empresas-y-membresias`.
+- **Mensaje:** primera línea en español, en tercera persona del presente, ≤ 72 caracteres, sin punto final (por ejemplo, "Agrega empresas y membresías con roles"). Cuerpo opcional que explica **por qué**. Al final, `Closes #<numero>` si el commit termina el issue, o `Refs #<numero>` si es un avance parcial. **Sin** `Co-Authored-By` ni atribución a Claude.
 - Si el cambio es grande, propón dividirlo en varios commits y di qué archivos van en cada uno.
 
 ## 5. Avisar a la persona

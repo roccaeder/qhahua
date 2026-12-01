@@ -36,6 +36,7 @@
       "Bash(gh api --method *)"
     ],
     "ask": [
+      "Bash(gh api repos/roccaeder/qhahua/milestones *)",
       "Bash(gh issue *)",
       "Bash(gh pr comment *)",
       "Bash(gh pr review *)"

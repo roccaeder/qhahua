@@ -5,6 +5,7 @@
 | **Estado** | Borrador para revisión |
 | **Fuente** | Diseño "Radar de Importación · Módulos del MVP" v1 (26-nov-2026) |
 | **Stack** | Rails 8.1 (Hotwire, Tailwind, Solid Queue/Cache) · PostgreSQL 16 · Python 3.14 (`uv`, Polars) · Cloudflare R2 |
+| **En GitHub** | Epic [#8](https://github.com/roccaeder/qhahua/issues/8); un milestone por parte. Los códigos de este documento (ID-01, SH-02…) son solo para planificar: en GitHub cada historia se identifica por su número. |
 
 ## Objetivo
 
@@ -309,6 +310,6 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 ## Cómo trabajar esta epic
 
 1. Resolver las decisiones abiertas de la fase antes de empezarla.
-2. Una historia = una rama = un PR, con su ID en el nombre de la rama (`feat/id-02-organizaciones`).
+2. Una historia = una rama = un PR, con el número del issue en el nombre de la rama (`feat/14-empresas-y-membresias`).
 3. Claude implementa en el árbol de trabajo y cierra con `/cerrar-tarea`; la persona revisa, commitea y abre el PR; la otra persona aprueba.
 4. Al cerrar una fase, revisar si el diseño sigue vigente y actualizar esta epic.
