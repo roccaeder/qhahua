@@ -31,4 +31,12 @@ class Identity::MembershipTest < ActiveSupport::TestCase
 
     assert_not membership.valid?
   end
+
+  test "at_least? follows the hierarchy viewer < analyst < admin < owner" do
+    admin = Identity::Membership.new(role: :admin)
+
+    assert admin.at_least?(:viewer)
+    assert admin.at_least?(:admin)
+    assert_not admin.at_least?(:owner)
+  end
 end
