@@ -51,6 +51,13 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 - Jobs y tareas de mantenimiento fijan la empresa con `Current.set(organization: org) { … }`. No uses `unscoped` salvo en tests.
 - Test de aislamiento de un recurso nuevo, una línea: `assert_isolated_between_organizations MiModelo, attributes: { … }` (`test/test_helpers/organization_isolation_helper.rb`).
 
+### Autorización
+
+- Una **policy por recurso** en `app/policies/` (`ImportBatchPolicy`), que hereda de `ApplicationPolicy` (niega todo por defecto). La matriz de permisos por rol está documentada ahí.
+- Los controladores llaman `authorize recurso, :create?` antes de actuar; las vistas usan `allowed_to?(recurso, :create?)` para mostrar u ocultar botones.
+- **Toda acción debe autorizar** o declarar `skip_authorization`; si se olvida, falla en desarrollo y en test (`Authorization::MissingAuthorization`).
+- Cada policy nueva lleva un test por rol.
+
 ### Estructura de carpetas
 
 Namespaces estándar de Rails, sin gemas extra. Cada módulo es una carpeta con su nombre dentro de cada tipo de archivo, más un archivo raíz con su fachada:
