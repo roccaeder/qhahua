@@ -35,4 +35,20 @@ module Identity
     session&.destroy!
     Result.ok
   end
+
+  # Suma a una persona a la empresa y le envía la invitación.
+  # Fallas: :invalid_email, :invalid_role, :already_member.
+  def invite_member(organization:, email_address:, role:)
+    InviteMember.new.call(organization: organization, email_address: email_address, role: role)
+  end
+
+  # Fallas: :invalid_role, :last_owner.
+  def change_role(membership:, role:)
+    ChangeRole.new.call(membership: membership, role: role)
+  end
+
+  # Falla: :last_owner.
+  def remove_member(membership:)
+    RemoveMember.new.call(membership: membership)
+  end
 end

@@ -1,0 +1,9 @@
+<p><%= t(".intro", organization: @organization.name, role: t("identity.roles.#{@role}")) %></p>
+
+<% if @new_user %>
+  <p><%= link_to t(".set_password"), edit_invitation_url(@user.generate_token_for(:invitation)) %></p>
+  <p><%= t(".expires", time: distance_of_time_in_words(0, User::INVITATION_EXPIRES_IN)) %></p>
+<% else %>
+  <p><%= link_to t(".sign_in"), new_session_url %></p>
+  <p><%= link_to t(".forgot_password"), new_password_url %></p>
+<% end %>

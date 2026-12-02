@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   resource :session
   resources :passwords, param: :token
+  resources :invitations, only: %i[ edit update ], param: :token, module: :identity
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
@@ -14,6 +15,7 @@ Rails.application.routes.draw do
   # Toda ruta de negocio vive bajo /o/:slug (la empresa va en la URL).
   scope "/o/:slug", module: :identity do
     get "/", to: "organizations#show", as: :organization
+    resources :members, only: %i[ index create update destroy ]
   end
 
   # Tras el login: redirige a la empresa por defecto del usuario.
