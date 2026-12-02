@@ -73,6 +73,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
           end
           resource :session
           get "/o/:slug", to: "identity/organizations#show", as: :organization
+          get "/o/:slug/members", to: "identity/members#index", as: :members
           root "identity/home#show"
         end
         block.call
