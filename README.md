@@ -90,6 +90,7 @@ bin/rails db:seed
 ### Entrar a la app en desarrollo
 
 - Usuario: `admin@qhahua.test` · Contraseña: `qhahua-dev-2026` (lo crea `bin/rails db:seed`).
+- Las semillas lo hacen miembro de dos empresas de ejemplo (Acme y Globex), para probar el selector del encabezado.
 - No hay registro público: los usuarios entran por invitación (issue #19).
 - **Correos:** en desarrollo no se envían; se abren en el navegador con `letter_opener` (por ejemplo, el de recuperación de contraseña). También se pueden ver en <http://localhost:3000/rails/mailers>.
 

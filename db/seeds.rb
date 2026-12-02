@@ -19,4 +19,10 @@ if Rails.env.development?
   Identity::Membership.find_or_create_by!(user: user, organization: organization) { |m| m.role = :owner }
 
   puts "Empresa de ejemplo: #{organization.name} (/o/#{organization.slug})"
+
+  # Segunda empresa para probar el selector del encabezado.
+  second = Identity::Organization.find_or_create_by!(slug: "globex") { |org| org.name = "Globex" }
+  Identity::Membership.find_or_create_by!(user: user, organization: second) { |m| m.role = :viewer }
+
+  puts "Empresa de ejemplo: #{second.name} (/o/#{second.slug})"
 end
