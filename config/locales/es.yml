@@ -62,6 +62,12 @@ es:
       show:
         role: "Tu rol aquí: %{role}"
 
+  authorization:
+    forbidden:
+      title: "No tienes permiso"
+      message: "Tu rol en esta empresa no permite hacer esto. Si lo necesitas, pídeselo a un administrador."
+      back: "Volver al inicio"
+
   layouts:
     application:
       sign_out: "Cerrar sesión"
