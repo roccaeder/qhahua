@@ -4,6 +4,7 @@ module Identity
     include OrganizationContext
 
     def show
+      authorize Current.organization, :show?
     end
   end
 end
