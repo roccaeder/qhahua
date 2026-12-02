@@ -72,7 +72,8 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
             get "probe/forgotten", to: "authorization_test/probe#forgotten"
           end
           resource :session
-          root "home#show"
+          get "/o/:slug", to: "identity/organizations#show", as: :organization
+          root "identity/home#show"
         end
         block.call
       end

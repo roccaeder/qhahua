@@ -26,7 +26,10 @@
   <body>
     <% if authenticated? %>
       <header class="container mx-auto px-5 py-4 flex justify-between items-center">
-        <span class="font-bold">Qhahua</span>
+        <div class="flex items-center gap-4">
+          <%= link_to "Qhahua", root_path, class: "font-bold" %>
+          <%= render "identity/organization_switcher" %>
+        </div>
         <%= button_to t(".sign_out"), session_path, method: :delete,
               class: "text-sm text-gray-700 underline hover:no-underline cursor-pointer" %>
       </header>

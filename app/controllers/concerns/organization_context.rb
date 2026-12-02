@@ -4,6 +4,10 @@
 module OrganizationContext
   extend ActiveSupport::Concern
 
+  # Recuerda en este navegador la última empresa usada. No da acceso a nada:
+  # quien la lee comprueba que la persona siga siendo miembro.
+  LAST_ORGANIZATION_COOKIE = :last_organization_id
+
   included do
     before_action :set_organization_context
   end
@@ -15,5 +19,10 @@ module OrganizationContext
 
       Current.membership = membership
       Current.organization = membership.organization
+      remember_organization(membership.organization)
+    end
+
+    def remember_organization(organization)
+      cookies.signed.permanent[LAST_ORGANIZATION_COOKIE] = { value: organization.id, httponly: true, same_site: :lax }
     end
 end

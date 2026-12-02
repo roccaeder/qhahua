@@ -46,13 +46,13 @@ es:
       link_text: "Cambiar mi contraseña"
       expires: "El enlace vence en %{time}. Si no lo pediste, ignora este correo."
 
-  home:
-    show:
-      title: "Inicio"
-      greeting: "Hola, %{email}"
-      placeholder: "Aquí podrás elegir tu empresa y empezar a trabajar."
-
   identity:
+    home:
+      show:
+        title: "Aún no perteneces a ninguna empresa"
+        message: "Entraste como %{email}. Pide a un administrador de tu empresa que te invite."
+    organization_switcher:
+      choose: "Elegir empresa"
     roles:
       owner: "Propietario"
       admin: "Administrador"
