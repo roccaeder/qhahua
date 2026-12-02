@@ -46,7 +46,47 @@ es:
       link_text: "Cambiar mi contraseña"
       expires: "El enlace vence en %{time}. Si no lo pediste, ignora este correo."
 
+  invitations_mailer:
+    invite:
+      subject: "Te invitaron a %{organization} en Qhahua"
+      intro: "Te agregaron a %{organization} con el rol %{role}."
+      set_password: "Definir mi contraseña"
+      expires: "El enlace vence en %{time}."
+      sign_in: "Iniciar sesión"
+      forgot_password: "¿Olvidaste tu contraseña?"
+
   identity:
+    members:
+      index:
+        title: "Miembros"
+        email_placeholder: "Correo de la persona"
+        invite: "Invitar"
+        joined: "Ingreso"
+        actions: "Acciones"
+        role_of: "Rol de %{email}"
+        save: "Guardar"
+        remove: "Quitar"
+        confirm_remove: "¿Quitar a %{email} de esta empresa?"
+      create:
+        invited: "Invitación enviada."
+      update:
+        updated: "Rol actualizado."
+      destroy:
+        removed: "La persona ya no pertenece a la empresa."
+      errors:
+        invalid_email: "Escribe un correo válido."
+        invalid_role: "Elige un rol válido."
+        already_member: "Esa persona ya es miembro de la empresa."
+        last_owner: "La empresa necesita al menos un propietario."
+        rate_limited: "Demasiadas invitaciones seguidas. Espera un minuto."
+    invitations:
+      edit:
+        title: "Define tu contraseña"
+        password_placeholder: "Nueva contraseña"
+        confirmation_placeholder: "Repite la contraseña"
+        submit: "Guardar"
+      accepted: "Tu contraseña quedó guardada. Ya puedes iniciar sesión."
+      invalid_token: "La invitación no es válida o ya venció."
     home:
       show:
         title: "Aún no perteneces a ninguna empresa"
@@ -71,3 +111,4 @@ es:
   layouts:
     application:
       sign_out: "Cerrar sesión"
+      members: "Miembros"

@@ -28,7 +28,7 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 | Módulo | Responsabilidad | Escribe en | Fachada pública |
 | --- | --- | --- | --- |
 | **Shared** | `Money`, `Result`, `EventBus`, `Current`, `OrganizationScoped` | — | — |
-| **Identity** | Login, sesiones, organizaciones, roles | `users`, `sessions`, `organizations`, `memberships` | `Identity.authenticate`, `Identity.start_session`, `Identity.end_session` (en `app/services/identity.rb`); `Current.user`, `Current.organization` |
+| **Identity** | Login, sesiones, organizaciones, roles | `users`, `sessions`, `organizations`, `memberships` | `Identity.authenticate`, `Identity.start_session`, `Identity.end_session`, `Identity.invite_member`, `Identity.change_role`, `Identity.remove_member` (en `app/services/identity.rb`); `Current.user`, `Current.organization` |
 | **Catalog** | Taxonomía, reglas, exclusiones, importadores, proveedores y alias | tablas de catálogo | `Catalog.taxonomy_for`, `Catalog.add_rule`, `Catalog.merge_suppliers` |
 | **Ingestion** | Carga del Excel de Veritrade hasta dejarlo limpio | `import_batches`, `raw_customs_records`, `pipeline_jobs`, `normalized_import_items` | `Ingestion.register_batch`, evento `ingestion.batch_completed` |
 | **Records** | Lista completa con filtros (solo lectura) | — | `Records::Filter`, `Records::SearchQuery` |
