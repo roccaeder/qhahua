@@ -1,5 +1,5 @@
 module Identity
-  # Pantalla mínima para comprobar el acceso por empresa; la reemplaza #16.
+  # Inicio de cada empresa. Mínimo por ahora: las pantallas de negocio llegan después.
   class OrganizationsController < ApplicationController
     include OrganizationContext
 

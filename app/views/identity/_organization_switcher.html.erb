@@ -1,0 +1,24 @@
+<% memberships = Current.user.memberships.by_organization_name.to_a %>
+
+<% if memberships.one? %>
+  <span class="text-gray-700"><%= memberships.first.organization.name %></span>
+<% elsif memberships.any? %>
+  <details id="organization-switcher" class="relative">
+    <summary class="cursor-pointer rounded-md border border-gray-300 px-3 py-1">
+      <%= Current.organization&.name || t("identity.organization_switcher.choose") %>
+    </summary>
+    <ul class="absolute left-0 z-10 mt-1 w-64 rounded-md border border-gray-200 bg-white py-1 shadow-lg">
+      <% memberships.each do |membership| %>
+        <% selected = membership.organization == Current.organization %>
+        <li>
+          <%= link_to organization_path(membership.organization),
+                class: "flex justify-between gap-3 px-3 py-2 hover:bg-gray-100 #{"font-semibold" if selected}",
+                aria: { current: ("true" if selected) } do %>
+            <span><%= membership.organization.name %></span>
+            <span class="text-sm text-gray-500"><%= t("identity.roles.#{membership.role}") %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>

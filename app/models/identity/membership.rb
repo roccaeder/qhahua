@@ -10,6 +10,8 @@ module Identity
 
     enum :role, { owner: "owner", admin: "admin", analyst: "analyst", viewer: "viewer" }, validate: true
 
+    scope :by_organization_name, -> { includes(:organization).references(:organization).order("organizations.name") }
+
     validates :user_id, uniqueness: { scope: :organization_id }
 
     def at_least?(minimum_role)

@@ -16,6 +16,6 @@ Rails.application.routes.draw do
     get "/", to: "organizations#show", as: :organization
   end
 
-  # Inicio provisional tras el login; lo reemplaza la elección de empresa (#16).
-  root "home#show"
+  # Tras el login: redirige a la empresa por defecto del usuario.
+  root "identity/home#show"
 end
