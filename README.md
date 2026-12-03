@@ -121,6 +121,8 @@ No se usan colores de la paleta de Tailwind (`bg-blue-600`): no existen y `test/
 
 Las fuentes IBM Plex (licencia SIL OFL) se sirven desde `app/assets/fonts`.
 
+**Menú lateral:** las opciones se definen en `app/helpers/navigation_helper.rb`. Una opción sin ruta se muestra como "pronto". Cada pantalla empieza con `render "shared/page_header", title: …`.
+
 ---
 
 ## Uso diario
