@@ -1,0 +1,61 @@
+require "test_helper"
+
+class NavigationTest < ActionDispatch::IntegrationTest
+  test "without a session there is no menu" do
+    get new_session_path
+
+    assert_select "#sidebar", count: 0
+  end
+
+  test "an owner sees every section, with the unbuilt ones as soon and without link" do
+    sign_in_as users(:one)
+
+    get organization_path("acme")
+
+    %w[upload review market analysis].each do |key|
+      assert_select "#sidebar span", text: /#{I18n.t("navigation.items.#{key}")}/
+      assert_select "#sidebar a", text: /#{I18n.t("navigation.items.#{key}")}/, count: 0
+    end
+    assert_select "#sidebar em", text: I18n.t("navigation.soon"), count: 4
+    assert_select "#sidebar a[href='#{members_path("acme")}']"
+    assert_select "#sidebar p", users(:one).email_address
+    assert_select "#sidebar form[action='#{session_path}'] button", I18n.t("navigation.sign_out")
+  end
+
+  test "marks the current section" do
+    sign_in_as users(:one)
+
+    get organization_path("acme")
+    assert_select "#sidebar a[aria-current='page']", count: 0
+
+    get members_path("acme")
+    assert_select "#sidebar a[aria-current='page']", text: /#{I18n.t("navigation.items.members")}/
+  end
+
+  test "a viewer does not see the administration section" do
+    sign_in_as users(:two)
+
+    get organization_path("globex")
+
+    assert_select "#sidebar h2", text: I18n.t("navigation.sections.data")
+    assert_select "#sidebar h2", text: I18n.t("navigation.sections.administration"), count: 0
+  end
+
+  test "without an organization shows only the brand, the user and sign out" do
+    users(:one).memberships.destroy_all
+    sign_in_as users(:one)
+
+    get root_path
+
+    assert_select "#sidebar nav a, #sidebar nav span", count: 0
+    assert_select "#sidebar form[action='#{session_path}'] button"
+  end
+
+  test "the menu button is linked to the menu and starts closed" do
+    sign_in_as users(:one)
+
+    get organization_path("acme")
+
+    assert_select "button[aria-controls='sidebar'][aria-expanded='false']"
+  end
+end

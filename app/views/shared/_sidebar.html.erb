@@ -1,0 +1,39 @@
+<aside id="sidebar" data-nav-target="panel" aria-label="<%= t("navigation.label") %>"
+       class="fixed inset-y-0 left-0 z-30 flex w-60 flex-col gap-4 overflow-y-auto border-r border-line bg-surface p-3
+              max-lg:invisible max-lg:-translate-x-full max-lg:group-data-open:visible max-lg:group-data-open:translate-x-0 max-lg:group-data-open:transition-[translate] motion-reduce:transition-none">
+  <div class="px-1.5"><%= render "shared/brand" %></div>
+
+  <%= render "identity/organization_switcher" %>
+
+  <nav class="grid gap-4">
+    <% navigation_sections.each do |section, items| %>
+      <div>
+        <h2 class="mb-1 px-2.5 text-[11px] uppercase tracking-wider text-muted"><%= t("navigation.sections.#{section}") %></h2>
+        <ul class="grid gap-0.5">
+          <% items.each do |item| %>
+            <li>
+              <% classes = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium" %>
+              <% if item.path %>
+                <% current = current_section?(item) %>
+                <%= link_to item.path, class: "#{classes} #{current ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2 hover:text-ink"}",
+                      aria: { current: ("page" if current) } do %>
+                  <%= render "shared/icon", name: item.icon %><%= t("navigation.items.#{item.key}") %>
+                <% end %>
+              <% else %>
+                <span class="<%= classes %> text-muted">
+                  <%= render "shared/icon", name: item.icon %><%= t("navigation.items.#{item.key}") %>
+                  <em class="pill ml-auto not-italic"><%= t("navigation.soon") %></em>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </nav>
+
+  <div class="mt-auto border-t border-line px-1.5 pt-3 text-sm">
+    <p class="truncate text-muted" title="<%= Current.user.email_address %>"><%= Current.user.email_address %></p>
+    <%= button_to t("navigation.sign_out"), session_path, method: :delete, class: "link mt-1 text-accent" %>
+  </div>
+</aside>

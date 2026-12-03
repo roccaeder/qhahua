@@ -1,7 +1,2 @@
-<% content_for :title, t("authorization.forbidden.title") %>
-
-<div class="mx-auto md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl"><%= t("authorization.forbidden.title") %></h1>
-  <p class="mt-4 text-muted"><%= t("authorization.forbidden.message") %></p>
-  <%= link_to t("authorization.forbidden.back"), root_path, class: "mt-6 inline-block underline" %>
-</div>
+<%= render "shared/page_header", title: t("authorization.forbidden.title"), subtitle: t("authorization.forbidden.message") %>
+<%= link_to t("authorization.forbidden.back"), root_path, class: "link text-accent" %>

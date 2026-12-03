@@ -23,7 +23,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", I18n.t("identity.home.show.title")
     assert_select "#organization-switcher", count: 0
-    assert_select "form[action='#{session_path}'] button", I18n.t("layouts.application.sign_out")
+    assert_select "form[action='#{session_path}'] button", I18n.t("navigation.sign_out")
   end
 
   test "with one organization goes straight in, without a switcher" do
@@ -33,7 +33,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to organization_path("acme")
 
     follow_redirect!
-    assert_select "header span", "Acme S.A.C."
+    assert_select "#current-organization", "Acme S.A.C."
     assert_select "#organization-switcher", count: 0
   end
 
