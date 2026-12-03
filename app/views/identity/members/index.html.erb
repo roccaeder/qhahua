@@ -1,21 +1,22 @@
 <% content_for :title, t(".title") %>
-<% field_classes = "rounded-md border border-gray-400 px-3 py-2" %>
+<% field_classes = "field field-inline" %>
 
 <div class="mx-auto md:w-2/3 w-full">
   <h1 class="font-bold text-4xl"><%= t(".title") %></h1>
 
-  <%= form_with url: members_path(Current.organization), class: "my-6 flex flex-wrap gap-3", id: "invite-form" do |form| %>
+  <%= form_with url: members_path(Current.organization), class: "card my-6 flex flex-wrap gap-3", id: "invite-form" do |form| %>
     <%= form.label :email_address, User.human_attribute_name(:email_address), class: "sr-only" %>
     <%= form.email_field :email_address, required: true, placeholder: t(".email_placeholder"), class: "#{field_classes} grow" %>
     <%= form.label :role, Identity::Membership.human_attribute_name(:role), class: "sr-only" %>
     <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: "viewer" }, class: field_classes %>
-    <%= form.submit t(".invite"), class: "rounded-md px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium cursor-pointer" %>
+    <%= form.submit t(".invite"), class: "btn btn-primary" %>
   <% end %>
 
-  <table class="w-full text-left">
+  <div class="card overflow-x-auto">
+  <table class="table">
     <thead>
-      <tr class="border-b border-gray-300">
-        <th class="py-2"><%= User.human_attribute_name(:email_address) %></th>
+      <tr>
+        <th><%= User.human_attribute_name(:email_address) %></th>
         <th><%= Identity::Membership.human_attribute_name(:role) %></th>
         <th><%= t(".joined") %></th>
         <th><span class="sr-only"><%= t(".actions") %></span></th>
@@ -23,13 +24,13 @@
     </thead>
     <tbody>
       <% @memberships.each do |membership| %>
-        <tr id="<%= dom_id(membership) %>" class="border-b border-gray-200">
-          <td class="py-2"><%= membership.user.email_address %></td>
+        <tr id="<%= dom_id(membership) %>" >
+          <td><%= membership.user.email_address %></td>
           <td>
             <% if allowed_to?(membership, :update?) %>
               <%= form_with url: member_path(Current.organization, membership), method: :patch, class: "flex gap-2" do |form| %>
                 <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: membership.role }, id: dom_id(membership, :role), "aria-label": t(".role_of", email: membership.user.email_address), class: field_classes %>
-                <%= form.submit t(".save"), class: "text-sm underline cursor-pointer" %>
+                <%= form.submit t(".save"), class: "link text-sm text-accent" %>
               <% end %>
             <% else %>
               <%= t("identity.roles.#{membership.role}") %>
@@ -40,11 +41,12 @@
             <% if allowed_to?(membership, :destroy?) %>
               <%= button_to t(".remove"), member_path(Current.organization, membership), method: :delete,
                     form: { data: { turbo_confirm: t(".confirm_remove", email: membership.user.email_address) } },
-                    class: "text-sm text-red-700 underline cursor-pointer" %>
+                    class: "link link-danger text-sm" %>
             <% end %>
           </td>
         </tr>
       <% end %>
     </tbody>
   </table>
+  </div>
 </div>

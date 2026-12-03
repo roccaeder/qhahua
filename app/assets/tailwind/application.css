@@ -1,1 +1,116 @@
 @import "tailwindcss";
+
+/* ---------- Fuentes (IBM Plex, licencia en app/assets/fonts) ---------- */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("IBMPlexSans-Regular-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("IBMPlexSans-Medium-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("IBMPlexSans-SemiBold-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-display: swap; src: url("IBMPlexSans-Bold-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("IBMPlexMono-Regular-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("IBMPlexMono-Medium-Latin1.woff2") format("woff2"); }
+
+/* ---------- Colores: tema claro ---------- */
+:root {
+  color-scheme: light dark;
+  --q-canvas: #f3f5f7;
+  --q-surface: #ffffff;
+  --q-surface-2: #f7f9fa;
+  --q-ink: #15212b;
+  --q-muted: #5c6c79;
+  --q-line: #dde3e8;
+  --q-line-strong: #7a8793;
+  --q-accent: #0b6772;
+  --q-accent-soft: #e2f1f2;
+  --q-on-accent: #ffffff;
+  --q-cargo: #c77a12;
+  --q-good: #1c7944;
+  --q-good-soft: #e4f3ea;
+  --q-warn: #9a6200;
+  --q-warn-soft: #fbf0dc;
+  --q-bad: #b23a34;
+  --q-bad-soft: #f9e6e4;
+}
+
+/* ---------- Colores: tema oscuro, según el sistema ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --q-canvas: #0e1418;
+    --q-surface: #151d23;
+    --q-surface-2: #1a242b;
+    --q-ink: #e4ecf1;
+    --q-muted: #93a4b1;
+    --q-line: #26333c;
+    --q-line-strong: #647682;
+    --q-accent: #3fb3bf;
+    --q-accent-soft: #143238;
+    --q-on-accent: #0e1418;
+    --q-cargo: #eca54a;
+    --q-good: #5cc98b;
+    --q-good-soft: #143223;
+    --q-warn: #e6b65a;
+    --q-warn-soft: #33290f;
+    --q-bad: #ee7a73;
+    --q-bad-soft: #3a1b19;
+  }
+}
+
+/* Solo existen los colores del producto: bg-blue-600 y similares no generan nada. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: var(--q-canvas);
+  --color-surface: var(--q-surface);
+  --color-surface-2: var(--q-surface-2);
+  --color-ink: var(--q-ink);
+  --color-muted: var(--q-muted);
+  --color-line: var(--q-line);
+  --color-line-strong: var(--q-line-strong);
+  --color-accent: var(--q-accent);
+  --color-accent-soft: var(--q-accent-soft);
+  --color-on-accent: var(--q-on-accent);
+  --color-cargo: var(--q-cargo);
+  --color-good: var(--q-good);
+  --color-good-soft: var(--q-good-soft);
+  --color-warn: var(--q-warn);
+  --color-warn-soft: var(--q-warn-soft);
+  --color-bad: var(--q-bad);
+  --color-bad-soft: var(--q-bad-soft);
+
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+@layer base {
+  body { @apply bg-canvas text-ink font-sans; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+}
+
+/* ---------- Componentes ---------- */
+@layer components {
+  .btn { @apply inline-block cursor-pointer rounded-lg border px-3.5 py-2 text-center font-medium; }
+  .btn-primary { @apply border-accent bg-accent text-on-accent hover:brightness-110; }
+  .btn-secondary { @apply border-line-strong bg-surface text-ink hover:bg-surface-2; }
+  .btn-danger { @apply border-bad bg-transparent text-bad hover:bg-bad-soft; }
+
+  .link { @apply cursor-pointer underline hover:no-underline; }
+  .link-danger { @apply text-bad; }
+
+  .field { @apply block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-ink placeholder:text-muted; }
+  .field-inline { @apply w-auto; }
+
+  .card { @apply rounded-[10px] border border-line bg-surface p-4; }
+
+  .table { @apply w-full text-left; }
+  .table th { @apply border-b border-line bg-surface-2 p-2 text-xs font-medium text-muted; }
+  .table td { @apply border-b border-line p-2 align-middle; }
+
+  .pill { @apply inline-block whitespace-nowrap rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted; }
+  .pill-accent { @apply bg-accent-soft text-accent; }
+  .pill-good { @apply bg-good-soft text-good; }
+  .pill-warn { @apply bg-warn-soft text-warn; }
+  .pill-bad { @apply bg-bad-soft text-bad; }
+
+  .alert { @apply mb-5 inline-block rounded-lg px-3 py-2 font-medium; }
+  .alert-good { @apply bg-good-soft text-good; }
+  .alert-bad { @apply bg-bad-soft text-bad; }
+}
