@@ -96,6 +96,33 @@ bin/rails db:seed
 
 ---
 
+## Estilos
+
+Los colores, las fuentes y los componentes están en `app/assets/tailwind/application.css`. El tema claro u oscuro lo decide el sistema, así que las vistas no usan `dark:`.
+
+| Colores | Uso |
+| --- | --- |
+| `canvas`, `surface`, `surface-2` | Fondos de página, tarjetas y zonas secundarias |
+| `ink`, `muted` | Texto principal y secundario |
+| `line`, `line-strong` | Divisores y bordes de campos |
+| `accent`, `accent-soft`, `on-accent` | Color principal y texto encima de él |
+| `cargo`, `good`, `warn`, `bad` (y `-soft`) | Avisos y estados |
+
+| Componente | Clases |
+| --- | --- |
+| Botón | `btn` + `btn-primary`, `btn-secondary` o `btn-danger` |
+| Enlace | `link`, `link-danger` |
+| Campo | `field` (`field-inline` si no ocupa todo el ancho) |
+| Tarjeta y tabla | `card`, `table` |
+| Etiqueta | `pill` + `pill-accent`, `pill-good`, `pill-warn` o `pill-bad` |
+| Aviso | `alert` + `alert-good` o `alert-bad` |
+
+No se usan colores de la paleta de Tailwind (`bg-blue-600`): no existen y `test/design/design_system_test.rb` falla. Ese test también revisa el contraste. Los datos de aduana van con `font-mono`.
+
+Las fuentes IBM Plex (licencia SIL OFL) se sirven desde `app/assets/fonts`.
+
+---
+
 ## Uso diario
 
 ```bash
