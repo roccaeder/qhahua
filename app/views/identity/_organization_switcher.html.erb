@@ -1,21 +1,21 @@
 <% memberships = Current.user.memberships.by_organization_name.to_a %>
 
 <% if memberships.one? %>
-  <span class="text-muted"><%= memberships.first.organization.name %></span>
+  <p class="px-1.5 font-medium" id="current-organization"><%= memberships.first.organization.name %></p>
 <% elsif memberships.any? %>
   <details id="organization-switcher" class="relative">
-    <summary class="cursor-pointer rounded-lg border border-line-strong bg-surface px-3 py-1">
+    <summary class="cursor-pointer truncate rounded-lg border border-line-strong bg-surface px-3 py-1.5">
       <%= Current.organization&.name || t("identity.organization_switcher.choose") %>
     </summary>
-    <ul class="absolute left-0 z-10 mt-1 w-64 rounded-lg border border-line bg-surface py-1 shadow-lg">
+    <ul class="absolute inset-x-0 z-10 mt-1 rounded-lg border border-line bg-surface py-1 shadow-lg">
       <% memberships.each do |membership| %>
         <% selected = membership.organization == Current.organization %>
         <li>
           <%= link_to organization_path(membership.organization),
-                class: "flex justify-between gap-3 px-3 py-2 hover:bg-surface-2 #{"font-semibold" if selected}",
+                class: "block px-3 py-2 hover:bg-surface-2 #{"font-semibold" if selected}",
                 aria: { current: ("true" if selected) } do %>
-            <span><%= membership.organization.name %></span>
-            <span class="text-sm text-muted"><%= t("identity.roles.#{membership.role}") %></span>
+            <span class="block"><%= membership.organization.name %></span>
+            <span class="block text-sm text-muted"><%= t("identity.roles.#{membership.role}") %></span>
           <% end %>
         </li>
       <% end %>

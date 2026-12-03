@@ -11,7 +11,7 @@ class Identity::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "##{dom_id(@owner)} td", users(:one).email_address
     assert_select "#invite-form option[value='owner']"
-    assert_select "header a[href='#{members_path("acme")}']"
+    assert_select "#sidebar a[href='#{members_path("acme")}']"
   end
 
   test "an admin cannot offer the owner role or touch an owner" do
@@ -39,7 +39,7 @@ class Identity::MembersControllerTest < ActionDispatch::IntegrationTest
       sign_in_as users(:two)
 
       get organization_path("acme")
-      assert_select "header a[href='#{members_path("acme")}']", count: 0
+      assert_select "#sidebar a[href='#{members_path("acme")}']", count: 0
 
       get members_path("acme")
       assert_response :forbidden

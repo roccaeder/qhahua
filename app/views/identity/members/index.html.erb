@@ -1,52 +1,49 @@
-<% content_for :title, t(".title") %>
 <% field_classes = "field field-inline" %>
 
-<div class="mx-auto md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl"><%= t(".title") %></h1>
+<%= render "shared/page_header", title: t(".title") %>
 
-  <%= form_with url: members_path(Current.organization), class: "card my-6 flex flex-wrap gap-3", id: "invite-form" do |form| %>
-    <%= form.label :email_address, User.human_attribute_name(:email_address), class: "sr-only" %>
-    <%= form.email_field :email_address, required: true, placeholder: t(".email_placeholder"), class: "#{field_classes} grow" %>
-    <%= form.label :role, Identity::Membership.human_attribute_name(:role), class: "sr-only" %>
-    <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: "viewer" }, class: field_classes %>
-    <%= form.submit t(".invite"), class: "btn btn-primary" %>
-  <% end %>
+<%= form_with url: members_path(Current.organization), class: "card mb-4 flex flex-wrap gap-3", id: "invite-form" do |form| %>
+  <%= form.label :email_address, User.human_attribute_name(:email_address), class: "sr-only" %>
+  <%= form.email_field :email_address, required: true, placeholder: t(".email_placeholder"), class: "#{field_classes} grow" %>
+  <%= form.label :role, Identity::Membership.human_attribute_name(:role), class: "sr-only" %>
+  <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: "viewer" }, class: field_classes %>
+  <%= form.submit t(".invite"), class: "btn btn-primary" %>
+<% end %>
 
-  <div class="card overflow-x-auto">
-  <table class="table">
-    <thead>
-      <tr>
-        <th><%= User.human_attribute_name(:email_address) %></th>
-        <th><%= Identity::Membership.human_attribute_name(:role) %></th>
-        <th><%= t(".joined") %></th>
-        <th><span class="sr-only"><%= t(".actions") %></span></th>
+<div class="card overflow-x-auto">
+<table class="table">
+  <thead>
+    <tr>
+      <th><%= User.human_attribute_name(:email_address) %></th>
+      <th><%= Identity::Membership.human_attribute_name(:role) %></th>
+      <th><%= t(".joined") %></th>
+      <th><span class="sr-only"><%= t(".actions") %></span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @memberships.each do |membership| %>
+      <tr id="<%= dom_id(membership) %>">
+        <td><%= membership.user.email_address %></td>
+        <td>
+          <% if allowed_to?(membership, :update?) %>
+            <%= form_with url: member_path(Current.organization, membership), method: :patch, class: "flex gap-2" do |form| %>
+              <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: membership.role }, id: dom_id(membership, :role), "aria-label": t(".role_of", email: membership.user.email_address), class: field_classes %>
+              <%= form.submit t(".save"), class: "link text-sm text-accent" %>
+            <% end %>
+          <% else %>
+            <%= t("identity.roles.#{membership.role}") %>
+          <% end %>
+        </td>
+        <td><%= l(membership.created_at.to_date, format: :long) %></td>
+        <td class="text-right">
+          <% if allowed_to?(membership, :destroy?) %>
+            <%= button_to t(".remove"), member_path(Current.organization, membership), method: :delete,
+                  form: { data: { turbo_confirm: t(".confirm_remove", email: membership.user.email_address) } },
+                  class: "link link-danger text-sm" %>
+          <% end %>
+        </td>
       </tr>
-    </thead>
-    <tbody>
-      <% @memberships.each do |membership| %>
-        <tr id="<%= dom_id(membership) %>" >
-          <td><%= membership.user.email_address %></td>
-          <td>
-            <% if allowed_to?(membership, :update?) %>
-              <%= form_with url: member_path(Current.organization, membership), method: :patch, class: "flex gap-2" do |form| %>
-                <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: membership.role }, id: dom_id(membership, :role), "aria-label": t(".role_of", email: membership.user.email_address), class: field_classes %>
-                <%= form.submit t(".save"), class: "link text-sm text-accent" %>
-              <% end %>
-            <% else %>
-              <%= t("identity.roles.#{membership.role}") %>
-            <% end %>
-          </td>
-          <td><%= l(membership.created_at.to_date, format: :long) %></td>
-          <td class="text-right">
-            <% if allowed_to?(membership, :destroy?) %>
-              <%= button_to t(".remove"), member_path(Current.organization, membership), method: :delete,
-                    form: { data: { turbo_confirm: t(".confirm_remove", email: membership.user.email_address) } },
-                    class: "link link-danger text-sm" %>
-            <% end %>
-          </td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
-  </div>
+    <% end %>
+  </tbody>
+</table>
 </div>

@@ -108,7 +108,18 @@ es:
       message: "Tu rol en esta empresa no permite hacer esto. Si lo necesitas, pídeselo a un administrador."
       back: "Volver al inicio"
 
-  layouts:
-    application:
-      sign_out: "Cerrar sesión"
+  navigation:
+    label: "Menú principal"
+    menu: "Abrir menú"
+    sign_out: "Cerrar sesión"
+    soon: "pronto"
+    sections:
+      data: "Datos"
+      intelligence: "Inteligencia"
+      administration: "Administración"
+    items:
+      upload: "Carga de archivos"
+      review: "Calidad y revisión"
+      market: "Mercado"
+      analysis: "Análisis"
       members: "Miembros"
