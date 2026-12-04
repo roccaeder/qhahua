@@ -10,12 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_170002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
   enable_extension "unaccent"
+
+  create_table "categories", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_categories_on_organization_and_name", unique: true
+    t.index ["id", "organization_id"], name: "index_categories_on_id_and_organization_id", unique: true
+    t.index ["organization_id"], name: "index_categories_on_organization_id"
+  end
 
   create_table "memberships", force: :cascade do |t|
     t.bigint "user_id", null: false
@@ -36,6 +46,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_170002) do
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
   end
 
+  create_table "product_families", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "subcategory_id", null: false
+    t.string "name", null: false
+    t.string "comparable_unit", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "subcategory_id, lower((name)::text)", name: "index_product_families_on_subcategory_and_name", unique: true
+    t.index ["organization_id"], name: "index_product_families_on_organization_id"
+    t.index ["subcategory_id"], name: "index_product_families_on_subcategory_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "ip_address"
@@ -43,6 +65,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_170002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "subcategories", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "category_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "category_id, lower((name)::text)", name: "index_subcategories_on_category_and_name", unique: true
+    t.index ["category_id"], name: "index_subcategories_on_category_id"
+    t.index ["id", "organization_id"], name: "index_subcategories_on_id_and_organization_id", unique: true
+    t.index ["organization_id"], name: "index_subcategories_on_organization_id"
   end
 
   create_table "users", force: :cascade do |t|
@@ -53,7 +87,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_170002) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "categories", "organizations"
   add_foreign_key "memberships", "organizations"
   add_foreign_key "memberships", "users"
+  add_foreign_key "product_families", "organizations"
+  add_foreign_key "product_families", "subcategories", column: ["subcategory_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "sessions", "users"
+  add_foreign_key "subcategories", "categories", column: ["category_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "subcategories", "organizations"
 end
