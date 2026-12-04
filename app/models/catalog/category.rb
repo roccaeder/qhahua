@@ -1,6 +1,6 @@
 module Catalog
   class Category < ApplicationRecord
-    include TaxonomyNode
+    include NamedRecord
 
     has_many :subcategories, -> { order(:name) }, dependent: :restrict_with_error, inverse_of: :category
 

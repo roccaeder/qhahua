@@ -1,0 +1,18 @@
+<%= form_with model: @record, scope: model.model_name.element, url: url, method: @record.new_record? ? :post : :patch,
+      class: "card max-w-md space-y-4" do |form| %>
+  <% if @record.errors.any? %>
+    <p class="alert alert-bad" role="alert"><%= @record.errors.full_messages.to_sentence %></p>
+  <% end %>
+
+  <div>
+    <%= form.label :name, class: "mb-1 block font-medium" %>
+    <%= form.text_field :name, required: true, autofocus: true, maxlength: Catalog::NamedRecord::NAME_MAX_LENGTH, class: "field" %>
+  </div>
+
+  <%= render "fields", form: form %>
+
+  <div class="flex gap-3">
+    <%= form.submit t("catalog.save"), class: "btn btn-primary" %>
+    <%= link_to t("catalog.cancel"), url_for(action: :index), class: "btn btn-secondary" %>
+  </div>
+<% end %>

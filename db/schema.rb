@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -50,12 +50,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
     t.bigint "organization_id", null: false
     t.bigint "subcategory_id", null: false
     t.string "name", null: false
-    t.string "comparable_unit", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "unit_id", null: false
     t.index "subcategory_id, lower((name)::text)", name: "index_product_families_on_subcategory_and_name", unique: true
     t.index ["organization_id"], name: "index_product_families_on_organization_id"
     t.index ["subcategory_id"], name: "index_product_families_on_subcategory_id"
+    t.index ["unit_id"], name: "index_product_families_on_unit_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -79,6 +80,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
     t.index ["organization_id"], name: "index_subcategories_on_organization_id"
   end
 
+  create_table "units", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.string "symbol", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_units_on_organization_and_name", unique: true
+    t.index "organization_id, lower((symbol)::text)", name: "index_units_on_organization_and_symbol", unique: true
+    t.index ["id", "organization_id"], name: "index_units_on_id_and_organization_id", unique: true
+    t.index ["organization_id"], name: "index_units_on_organization_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
@@ -92,7 +105,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
   add_foreign_key "memberships", "users"
   add_foreign_key "product_families", "organizations"
   add_foreign_key "product_families", "subcategories", column: ["subcategory_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "product_families", "units", column: ["unit_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "sessions", "users"
   add_foreign_key "subcategories", "categories", column: ["category_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "subcategories", "organizations"
+  add_foreign_key "units", "organizations"
 end

@@ -39,15 +39,18 @@ if Rails.env.development?
   }
 
   Current.set(organization: Identity::Organization.find_by!(slug: "acme")) do
+    units = { "Unidad" => "und", "Litro" => "L", "Kilogramo" => "kg" }.to_h do |name, symbol|
+      [ name, Catalog::Unit.find_or_create_by!(name: name) { |unit| unit.symbol = symbol } ]
+    end
     category = Catalog::Category.find_or_create_by!(name: "Térmicos y contenedores")
 
     taxonomy.each do |subcategory_name, family_names|
       subcategory = category.subcategories.find_or_create_by!(name: subcategory_name)
       family_names.each do |family_name|
-        subcategory.product_families.find_or_create_by!(name: family_name) { |family| family.comparable_unit = "unit" }
+        subcategory.product_families.find_or_create_by!(name: family_name) { |family| family.unit = units.fetch("Unidad") }
       end
     end
   end
 
-  puts "Catálogo de ejemplo en /o/acme/catalog"
+  puts "Catálogo de ejemplo en /o/acme/categories"
 end

@@ -15,12 +15,24 @@ es:
       catalog/category:
         name: "Nombre"
         subcategories: "subcategorías"
+        subcategories_count: "Subcategorías"
       catalog/subcategory:
         name: "Nombre"
+        category: "Categoría"
+        category_id: "Categoría"
         product_families: "familias"
+        product_families_count: "Familias"
       catalog/product_family:
         name: "Nombre"
-        comparable_unit: "Unidad comparable"
+        subcategory: "Subcategoría"
+        subcategory_id: "Subcategoría"
+        unit: "Unidad"
+        unit_id: "Unidad"
+      catalog/unit:
+        name: "Nombre"
+        symbol: "Abreviatura"
+        product_families: "familias"
+        product_families_count: "Familias"
 
   sessions:
     new:
@@ -114,30 +126,70 @@ es:
         role: "Tu rol aquí: %{role}"
 
   catalog:
-    add: "Agregar"
-    placeholders:
-      category: "Nueva categoría"
-      subcategory: "Nueva subcategoría"
-      product_family: "Nueva familia"
-    units:
-      unit: "Unidad"
-      liter: "Litro"
-      kilogram: "Kilogramo"
-    nodes:
+    search: "Buscar por nombre"
+    filter: "Buscar"
+    no_matches: "Nada coincide con la búsqueda."
+    actions: "Acciones"
+    edit: "Editar"
+    remove: "Quitar"
+    confirm_remove: "¿Quitar «%{name}» del catálogo?"
+    save: "Guardar"
+    cancel: "Cancelar"
+    choose: "Elige una opción"
+    create_first: "Crear ahora"
+    nothing_to_choose:
+      category: "Todavía no hay categorías."
+      subcategory: "Todavía no hay subcategorías."
+      unit: "Todavía no hay unidades."
+    pagination: "Páginas"
+    first_page: "Volver al inicio"
+    next_page: "Siguientes"
+    records:
       created: "Se agregó al catálogo."
       updated: "Cambio guardado."
       destroyed: "Se quitó del catálogo."
-    taxonomies:
-      show:
-        title: "Catálogo"
-        subtitle: "Categorías, subcategorías y familias de productos."
-        empty: "Todavía no hay categorías. Agrega la primera."
-      node:
-        edit: "Editar"
-        name_of: "Nombre de %{name}"
-        save: "Guardar"
-        remove: "Quitar"
-        confirm_remove: "¿Quitar «%{name}» del catálogo?"
+    categories:
+      index:
+        title: "Categorías"
+        subtitle: "El primer nivel del catálogo."
+        new: "Nueva categoría"
+        empty: "Todavía no hay categorías."
+      new:
+        title: "Nueva categoría"
+      edit:
+        title: "Editar categoría"
+    subcategories:
+      index:
+        title: "Subcategorías"
+        subtitle: "Cada una pertenece a una categoría."
+        new: "Nueva subcategoría"
+        empty: "Todavía no hay subcategorías."
+        all_parents: "Todas las categorías"
+      new:
+        title: "Nueva subcategoría"
+      edit:
+        title: "Editar subcategoría"
+    product_families:
+      index:
+        title: "Familias"
+        subtitle: "Cada una pertenece a una subcategoría y se compara en una unidad."
+        new: "Nueva familia"
+        empty: "Todavía no hay familias."
+        all_parents: "Todas las subcategorías"
+      new:
+        title: "Nueva familia"
+      edit:
+        title: "Editar familia"
+    units:
+      index:
+        title: "Unidades"
+        subtitle: "Las medidas en las que se comparan los precios."
+        new: "Nueva unidad"
+        empty: "Todavía no hay unidades."
+      new:
+        title: "Nueva unidad"
+      edit:
+        title: "Editar unidad"
 
   authorization:
     forbidden:
@@ -153,6 +205,7 @@ es:
     sections:
       data: "Datos"
       intelligence: "Inteligencia"
+      catalog: "Catálogo"
       administration: "Administración"
     items:
       upload: "Carga de archivos"
@@ -160,7 +213,10 @@ es:
       market: "Mercado"
       analysis: "Análisis"
       members: "Miembros"
-      catalog: "Catálogo"
+      categories: "Categorías"
+      subcategories: "Subcategorías"
+      product_families: "Familias"
+      units: "Unidades"
 
   auth:
     show_password: "Mostrar"
