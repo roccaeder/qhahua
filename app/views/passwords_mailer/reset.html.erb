@@ -1,5 +1,5 @@
 <p><%= t(".intro") %></p>
 
-<p><%= link_to t(".link_text"), edit_password_url(@user.password_reset_token) %></p>
+<%= render "mailer_shared/button", text: t(".link_text"), url: edit_password_url(@user.password_reset_token) %>
 
-<p><%= t(".expires", time: distance_of_time_in_words(0, @user.password_reset_token_expires_in)) %></p>
+<p style="<%= mail_style(:muted) %>"><%= t(".expires", time: distance_of_time_in_words(0, @user.password_reset_token_expires_in)) %></p>

@@ -1,9 +1,9 @@
 <p><%= t(".intro", organization: @organization.name, role: t("identity.roles.#{@role}")) %></p>
 
 <% if @new_user %>
-  <p><%= link_to t(".set_password"), edit_invitation_url(@user.generate_token_for(:invitation)) %></p>
-  <p><%= t(".expires", time: distance_of_time_in_words(0, User::INVITATION_EXPIRES_IN)) %></p>
+  <%= render "mailer_shared/button", text: t(".set_password"), url: edit_invitation_url(@user.generate_token_for(:invitation)) %>
+  <p style="<%= mail_style(:muted) %>"><%= t(".expires", time: distance_of_time_in_words(0, User::INVITATION_EXPIRES_IN)) %></p>
 <% else %>
-  <p><%= link_to t(".sign_in"), new_session_url %></p>
-  <p><%= link_to t(".forgot_password"), new_password_url %></p>
+  <%= render "mailer_shared/button", text: t(".sign_in"), url: new_session_url %>
+  <p style="<%= mail_style(:muted) %>"><%= link_to t(".forgot_password"), new_password_url, style: mail_style(:link) %></p>
 <% end %>
