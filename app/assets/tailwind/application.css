@@ -21,6 +21,8 @@
   --q-accent: #0b6772;
   --q-accent-soft: #e2f1f2;
   --q-on-accent: #ffffff;
+  --q-brand: #0b6772;
+  --q-on-brand: #ffffff;
   --q-cargo: #c77a12;
   --q-good: #1c7944;
   --q-good-soft: #e4f3ea;
@@ -43,6 +45,8 @@
     --q-accent: #3fb3bf;
     --q-accent-soft: #143238;
     --q-on-accent: #0e1418;
+    --q-brand: #143238;
+    --q-on-brand: #e4ecf1;
     --q-cargo: #eca54a;
     --q-good: #5cc98b;
     --q-good-soft: #143223;
@@ -68,6 +72,8 @@
   --color-accent: var(--q-accent);
   --color-accent-soft: var(--q-accent-soft);
   --color-on-accent: var(--q-on-accent);
+  --color-brand: var(--q-brand);
+  --color-on-brand: var(--q-on-brand);
   --color-cargo: var(--q-cargo);
   --color-good: var(--q-good);
   --color-good-soft: var(--q-good-soft);

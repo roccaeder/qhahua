@@ -1,6 +1,7 @@
 module Identity
   # La persona invitada define su contraseña desde el enlace del correo.
   class InvitationsController < ApplicationController
+    layout "auth"
     allow_unauthenticated_access
     skip_authorization
     before_action :set_user_by_token

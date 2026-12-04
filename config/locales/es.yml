@@ -16,9 +16,8 @@ es:
   sessions:
     new:
       title: "Iniciar sesión"
-      email_placeholder: "Tu correo electrónico"
-      password_placeholder: "Tu contraseña"
       submit: "Iniciar sesión"
+      submitting: "Entrando…"
       forgot_password: "¿Olvidaste tu contraseña?"
     invalid_credentials: "Correo o contraseña incorrectos."
     rate_limited: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
@@ -26,13 +25,15 @@ es:
   passwords:
     new:
       title: "¿Olvidaste tu contraseña?"
-      email_placeholder: "Tu correo electrónico"
       submit: "Enviar instrucciones"
+      submitting: "Enviando…"
+      back: "Volver a iniciar sesión"
     edit:
       title: "Define tu nueva contraseña"
-      password_placeholder: "Nueva contraseña"
-      confirmation_placeholder: "Repite la nueva contraseña"
+      password_label: "Nueva contraseña"
+      confirmation_label: "Repite la nueva contraseña"
       submit: "Guardar"
+      submitting: "Guardando…"
     instructions_sent: "Si el correo está registrado, te enviamos las instrucciones para cambiar tu contraseña."
     updated: "Tu contraseña se cambió. Ya puedes iniciar sesión."
     mismatch: "Las contraseñas no coinciden."
@@ -82,9 +83,10 @@ es:
     invitations:
       edit:
         title: "Define tu contraseña"
-        password_placeholder: "Nueva contraseña"
-        confirmation_placeholder: "Repite la contraseña"
+        password_label: "Nueva contraseña"
+        confirmation_label: "Repite la contraseña"
         submit: "Guardar"
+        submitting: "Guardando…"
       accepted: "Tu contraseña quedó guardada. Ya puedes iniciar sesión."
       invalid_token: "La invitación no es válida o ya venció."
     home:
@@ -123,3 +125,16 @@ es:
       market: "Mercado"
       analysis: "Análisis"
       members: "Miembros"
+
+  auth:
+    show_password: "Mostrar"
+    hide_password: "Ocultar"
+    panel:
+      title: "Inteligencia de importaciones"
+      features:
+        upload: "Carga tu Excel"
+        review: "Revisa lo dudoso"
+        analyze: "Analiza el mercado"
+
+  mailer:
+    footer: "Qhahua · Inteligencia de importaciones"

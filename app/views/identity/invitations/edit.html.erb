@@ -1,20 +1,7 @@
 <% content_for :title, t(".title") %>
 
-<div class="mx-auto md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl"><%= t(".title") %></h1>
-  <p class="mt-4 text-muted"><%= @user.email_address %></p>
+<h1 class="text-2xl font-semibold"><%= t(".title") %></h1>
 
-  <%= form_with url: invitation_path(params[:token]), method: :patch, class: "contents" do |form| %>
-    <div class="my-5">
-      <%= form.label :password, User.human_attribute_name(:password), class: "sr-only" %>
-      <%= form.password_field :password, required: true, autocomplete: "new-password", placeholder: t(".password_placeholder"), maxlength: 72, class: "field mt-2" %>
-    </div>
-
-    <div class="my-5">
-      <%= form.label :password_confirmation, User.human_attribute_name(:password_confirmation), class: "sr-only" %>
-      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", placeholder: t(".confirmation_placeholder"), maxlength: 72, class: "field mt-2" %>
-    </div>
-
-    <%= form.submit t(".submit"), class: "btn btn-primary" %>
-  <% end %>
-</div>
+<%= render "shared/new_password_form", url: invitation_path(params[:token]), method: :patch, email: @user.email_address,
+      password_label: t(".password_label"), confirmation_label: t(".confirmation_label"),
+      submit: t(".submit"), submitting: t(".submitting") %>
