@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <%= render "shared/head" %>
+
+  <body>
+    <div class="grid min-h-dvh lg:grid-cols-2">
+      <aside class="relative hidden flex-col justify-between overflow-hidden bg-brand p-12 text-on-brand lg:flex">
+        <svg class="pointer-events-none absolute -bottom-40 -right-40 size-[36rem] opacity-15" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="45"/><circle cx="100" cy="100" r="20"/>
+          <path d="M100 5v190M5 100h190M100 100 167 33"/>
+        </svg>
+        <p class="flex items-center gap-2.5 text-lg font-semibold"><%= render "shared/icon", name: :radar %>Qhahua</p>
+        <div>
+          <p class="text-3xl font-semibold text-balance"><%= t("auth.panel.title") %></p>
+          <ul class="mt-6 grid gap-3">
+            <% t("auth.panel.features").each_value do |feature| %>
+              <li class="flex items-center gap-3"><span aria-hidden="true">✓</span><%= feature %></li>
+            <% end %>
+          </ul>
+        </div>
+        <span></span>
+      </aside>
+
+      <main class="flex items-center justify-center px-5 py-10">
+        <div class="w-full max-w-sm">
+          <div class="mb-8 lg:hidden"><%= render "shared/brand" %></div>
+          <%= render "shared/flash" %>
+          <%= yield %>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

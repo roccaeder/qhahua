@@ -1,4 +1,5 @@
 class SessionsController < ApplicationController
+  layout "auth"
   allow_unauthenticated_access only: %i[ new create ]
   skip_authorization
   rate_limit to: 10, within: 3.minutes, only: :create,

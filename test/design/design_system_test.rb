@@ -20,7 +20,7 @@ class DesignSystemTest < ActiveSupport::TestCase
     %w[ink canvas], %w[ink surface], %w[ink surface-2],
     %w[muted canvas], %w[muted surface], %w[muted surface-2],
     %w[accent canvas], %w[accent surface], %w[accent accent-soft], %w[on-accent accent],
-    %w[good good-soft], %w[warn warn-soft], %w[bad bad-soft], %w[bad surface]
+    %w[on-brand brand], %w[good good-soft], %w[warn warn-soft], %w[bad bad-soft], %w[bad surface]
   ].freeze
 
   test "views use only the product colors" do
