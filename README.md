@@ -121,6 +121,8 @@ No se usan colores de la paleta de Tailwind (`bg-blue-600`): no existen y `test/
 
 Las fuentes IBM Plex (licencia SIL OFL) se sirven desde `app/assets/fonts`.
 
+**Pantallas sin sesión** (login, contraseñas, invitación) usan el layout `auth`. **Correos:** sus estilos van en `app/helpers/mailer_style_helper.rb`, el único lugar con colores escritos a mano; se ven en <http://localhost:3000/rails/mailers>.
+
 **Menú lateral:** las opciones se definen en `app/helpers/navigation_helper.rb`. Una opción sin ruta se muestra como "pronto". Cada pantalla empieza con `render "shared/page_header", title: …`.
 
 ---
