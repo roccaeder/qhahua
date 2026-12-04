@@ -12,6 +12,15 @@ es:
         slug: "Identificador en la URL"
       identity/membership:
         role: "Rol"
+      catalog/category:
+        name: "Nombre"
+        subcategories: "subcategorías"
+      catalog/subcategory:
+        name: "Nombre"
+        product_families: "familias"
+      catalog/product_family:
+        name: "Nombre"
+        comparable_unit: "Unidad comparable"
 
   sessions:
     new:
@@ -104,6 +113,32 @@ es:
       show:
         role: "Tu rol aquí: %{role}"
 
+  catalog:
+    add: "Agregar"
+    placeholders:
+      category: "Nueva categoría"
+      subcategory: "Nueva subcategoría"
+      product_family: "Nueva familia"
+    units:
+      unit: "Unidad"
+      liter: "Litro"
+      kilogram: "Kilogramo"
+    nodes:
+      created: "Se agregó al catálogo."
+      updated: "Cambio guardado."
+      destroyed: "Se quitó del catálogo."
+    taxonomies:
+      show:
+        title: "Catálogo"
+        subtitle: "Categorías, subcategorías y familias de productos."
+        empty: "Todavía no hay categorías. Agrega la primera."
+      node:
+        edit: "Editar"
+        name_of: "Nombre de %{name}"
+        save: "Guardar"
+        remove: "Quitar"
+        confirm_remove: "¿Quitar «%{name}» del catálogo?"
+
   authorization:
     forbidden:
       title: "No tienes permiso"
@@ -125,6 +160,7 @@ es:
       market: "Mercado"
       analysis: "Análisis"
       members: "Miembros"
+      catalog: "Catálogo"
 
   auth:
     show_password: "Mostrar"
