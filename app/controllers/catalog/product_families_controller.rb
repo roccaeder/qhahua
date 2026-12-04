@@ -1,11 +1,9 @@
 module Catalog
-  class ProductFamiliesController < NodesController
+  class ProductFamiliesController < ResourcesController
     private
       def model = ProductFamily
-      def node_params = params.expect(product_family: [ :name, :comparable_unit ])
-
-      def build_node
-        Subcategory.find(params[:subcategory_id]).product_families.build(node_params)
-      end
+      def permitted_attributes = [ :name, :subcategory_id, :unit_id ]
+      def preloads = [ :unit, { subcategory: :category } ]
+      def filter_key = :subcategory_id
   end
 end

@@ -1,0 +1,4 @@
+<div>
+  <%= form.label :symbol, class: "mb-1 block font-medium" %>
+  <%= form.text_field :symbol, required: true, maxlength: Catalog::Unit::SYMBOL_MAX_LENGTH, class: "field" %>
+</div>

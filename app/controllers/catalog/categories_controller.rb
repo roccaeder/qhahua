@@ -1,7 +1,7 @@
 module Catalog
-  class CategoriesController < NodesController
+  class CategoriesController < ResourcesController
     private
       def model = Category
-      def node_params = params.expect(category: [ :name ])
+      def preloads = :subcategories
   end
 end

@@ -1,3 +1,0 @@
-<%= form.select :comparable_unit,
-      Catalog::ProductFamily::COMPARABLE_UNITS.map { |unit| [ t("catalog.units.#{unit}"), unit ] },
-      { selected: selected }, "aria-label": Catalog::ProductFamily.human_attribute_name(:comparable_unit), class: "field field-inline" %>

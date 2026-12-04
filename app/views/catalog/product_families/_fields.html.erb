@@ -1,0 +1,4 @@
+<%= render "select", form: form, attribute: :subcategory_id, association: :subcategory,
+      options: subcategory_options, create_path: new_subcategory_path(Current.organization) %>
+<%= render "select", form: form, attribute: :unit_id, association: :unit,
+      options: unit_options, create_path: new_unit_path(Current.organization) %>

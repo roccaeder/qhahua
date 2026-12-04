@@ -9,6 +9,7 @@ module NavigationHelper
     {
       data: [ Item.new(:upload, :upload, nil), Item.new(:review, :review, nil) ],
       intelligence: [ Item.new(:market, :market, nil), Item.new(:analysis, :analysis, nil) ],
+      catalog: catalog_items,
       administration: administration_items
     }.reject { |_section, items| items.empty? }
   end
@@ -18,10 +19,20 @@ module NavigationHelper
   end
 
   private
+    def catalog_items
+      return [] unless allowed_to?(Catalog::Category, :index?)
+
+      [
+        Item.new(:categories, :categories, categories_path(Current.organization)),
+        Item.new(:subcategories, :subcategories, subcategories_path(Current.organization)),
+        Item.new(:product_families, :product_families, product_families_path(Current.organization)),
+        Item.new(:units, :units, units_path(Current.organization))
+      ]
+    end
+
     def administration_items
-      items = []
-      items << Item.new(:members, :members, members_path(Current.organization)) if allowed_to?(Identity::Membership, :index?)
-      items << Item.new(:catalog, :catalog, catalog_path(Current.organization)) if allowed_to?(Catalog::Category, :index?)
-      items
+      return [] unless allowed_to?(Identity::Membership, :index?)
+
+      [ Item.new(:members, :members, members_path(Current.organization)) ]
     end
 end

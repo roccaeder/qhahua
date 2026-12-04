@@ -12,7 +12,7 @@ module Catalog
   # Para recorrer el árbol, Current.organization debe ser esa misma empresa.
   def taxonomy_for(organization)
     Current.set(organization: organization) do
-      Result.ok(Category.includes(subcategories: :product_families).order(:name).to_a)
+      Result.ok(Category.includes(subcategories: { product_families: :unit }).order(:name).to_a)
     end
   end
 end
