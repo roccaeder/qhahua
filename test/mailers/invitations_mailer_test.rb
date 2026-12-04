@@ -18,4 +18,11 @@ class InvitationsMailerTest < ActionMailer::TestCase
     assert_match %r{/passwords/new}, body
     assert_no_match %r{/invitations/}, body
   end
+
+  test "the HTML version carries the brand and the same link" do
+    body = InvitationsMailer.invite(@membership, new_user: true).html_part.body.to_s
+
+    assert_includes body, "Qhahua"
+    assert_match %r{href="[^"]+/invitations/[^"]+/edit"}, body
+  end
 end

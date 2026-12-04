@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.locale %>">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <style>
-      /* Email styles need to be inline */
-    </style>
   </head>
 
-  <body>
-    <%= yield %>
+  <body style="<%= mail_style(:body) %>">
+    <div style="<%= mail_style(:card) %>">
+      <div style="<%= mail_style(:header) %>">Qhahua</div>
+      <div style="<%= mail_style(:content) %>">
+        <%= yield %>
+      </div>
+    </div>
+    <p style="<%= mail_style(:footer) %>"><%= t("mailer.footer") %></p>
   </body>
 </html>
