@@ -147,11 +147,12 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40), CA-04 (#41), CA-07 (#42), CA-05 (#43).
 
 ### CA-01 · Taxonomía de 3 niveles · M
-- `categories` → `subcategories` → `product_families` (con `comparable_unit`: `unit`, `liter` o `kilogram`).
+- `categories` → `subcategories` → `product_families`. Cada familia apunta a una unidad (`units`: nombre y abreviatura) que la empresa administra.
+- Una pantalla por tabla (Categorías, Subcategorías, Familias y Unidades) con búsqueda, filtro por padre y paginación por cursor. La asociación se elige en el formulario y es obligatoria.
 - Sin patrón Composite: con tres niveles fijos bastan tres modelos.
 - Cada empresa tiene su propia taxonomía; la ven y gestionan owner y admin.
-- CRUD básico para admin; todo por organización.
-- **Aceptación:** árbol completo navegable; no se puede borrar un nodo con hijos o registros asociados.
+- Todo por organización.
+- **Aceptación:** cada nivel se administra en su pantalla; no se puede borrar un nodo con hijos o registros asociados.
 
 ### CA-02 · Importadores, proveedores canónicos y alias · M
 - `importers` (RUC único por organización), `canonical_suppliers`, `supplier_aliases` (`raw_name`, `similarity_score`, `review_status`).
