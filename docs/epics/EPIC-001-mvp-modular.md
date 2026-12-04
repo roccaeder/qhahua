@@ -63,7 +63,7 @@ Las historias de Shared se trabajan **justo antes de que alguien las use**, no t
 | Parte | Historias | Resultado visible |
 | --- | --- | --- |
 | 1 | SH-02, SH-04, ID-01 a ID-06, SH-05 | Login, recuperación de contraseña, empresas, roles y gestión de miembros |
-| 2 | F2 Catalog | Taxonomía, importadores y proveedores |
+| 2 | F2 Catalog | Taxonomía, atributos de producto, importadores, proveedores, reglas y clasificación |
 | 3 | SH-01, SH-03, F3 Ingestion | Subir el Excel y verlo procesarse |
 | 4 | F4 Records, F6 Exports | Lista completa y descarga |
 | 5 | F5 Review | Cola de revisión |
@@ -144,15 +144,20 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 
 ## F2 · Catalog (catálogo y entidades)
 
+Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40), CA-04 (#41), CA-07 (#42), CA-05 (#43).
+
 ### CA-01 · Taxonomía de 3 niveles · M
-- **Patrón:** Composite. `categories` → `subcategories` → `product_families` (con `comparable_unit`).
-- CRUD básico para admin; todo por organización.
-- **Aceptación:** árbol completo navegable; no se puede borrar un nodo con hijos o registros asociados.
+- `categories` → `subcategories` → `product_families`. Cada familia apunta a una unidad (`units`: nombre y abreviatura) que la empresa administra.
+- Una pantalla por tabla (Categorías, Subcategorías, Familias y Unidades) con búsqueda, filtro por padre y paginación por cursor. La asociación se elige en el formulario y es obligatoria.
+- Sin patrón Composite: con tres niveles fijos bastan tres modelos.
+- Cada empresa tiene su propia taxonomía; la ven y gestionan owner y admin.
+- Todo por organización.
+- **Aceptación:** cada nivel se administra en su pantalla; no se puede borrar un nodo con hijos o registros asociados.
 
 ### CA-02 · Importadores, proveedores canónicos y alias · M
 - `importers` (RUC único por organización), `canonical_suppliers`, `supplier_aliases` (`raw_name`, `similarity_score`, `review_status`).
 - Búsqueda por similitud con `pg_trgm` y `unaccent`.
-- **Aceptación:** "ACME CO., LTD" y "Acme Co Ltd" se proponen como el mismo proveedor; test con datos reales anonimizados.
+- **Aceptación:** "ACME CO., LTD" y "Acme Co Ltd" se proponen como el mismo proveedor; tests con nombres inventados (el repo es público).
 
 ### CA-03 · Reglas de clasificación y listas de exclusión · M
 - `classification_rules` (`rule_type`, `pattern`, `priority`, `source`) y `exclusion_lists`.
@@ -164,9 +169,18 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - **Aceptación:** tests de Python con una base de prueba; tipado estricto.
 
 ### CA-05 · Estrategias de clasificación en Python · L
-- **Patrón:** Strategy. `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
+- **Patrón:** Strategy. Exclusiones → `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
+- Lo dudoso lleva un motivo de revisión: ambigua, fuera de mercado, sin categoría o precio atípico.
 - Encadenamiento: la primera estrategia con confianza suficiente gana.
 - **Aceptación:** tests por estrategia y del encadenamiento; agregar una estrategia no modifica las existentes.
+
+### CA-06 · Materiales, rangos de capacidad y marcas · M
+- Materiales, rangos de capacidad (hasta 400 ml, 400–700 ml, 700 ml–1 L, 1–2 L, más de 2 L) y marcas con sus variantes de escritura.
+- **Aceptación:** los rangos no se superponen ni dejan huecos; "Stanley" y "STANLEY" son la misma marca.
+
+### CA-07 · Extraer material, capacidad y marca en Python · M
+- Limpia la descripción, reconoce capacidad (ml, L, oz), material y marca, y marca los casos dudosos. Sin IA.
+- **Aceptación:** "24OZ" da unos 710 ml y "1.9 LT" da 1900 ml; tests con descripciones inventadas.
 
 ---
 

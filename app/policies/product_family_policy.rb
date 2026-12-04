@@ -1,0 +1,2 @@
+class ProductFamilyPolicy < CatalogPolicy
+end

@@ -51,6 +51,12 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 - Jobs y tareas de mantenimiento fijan la empresa con `Current.set(organization: org) { … }`. No uses `unscoped` salvo en tests.
 - Test de aislamiento de un recurso nuevo, una línea: `assert_isolated_between_organizations MiModelo, attributes: { … }` (`test/test_helpers/organization_isolation_helper.rb`).
 
+### Pantallas de catálogo
+
+- **Cada tabla tiene su propia pantalla** en el menú (lista con búsqueda y paginación, y formulario aparte para crear y editar). No se juntan varias en un árbol o una sola vista.
+- La asociación con otro registro se elige en ese formulario.
+- Una pantalla nueva es una subclase de `Catalog::ResourcesController` con sus parciales `_head`, `_cells` y `_fields`.
+
 ### Autorización
 
 - Una **policy por recurso** en `app/policies/` (`ImportBatchPolicy`), que hereda de `ApplicationPolicy` (niega todo por defecto). La matriz de permisos por rol está documentada ahí.

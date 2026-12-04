@@ -1,0 +1,56 @@
+<%= render "shared/page_header", title: screen_t("index.title"), subtitle: screen_t("index.subtitle") %>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <%= form_with url: url_for(action: :index), method: :get, class: "flex flex-wrap gap-2" do |form| %>
+    <%= form.search_field :q, value: params[:q], placeholder: t("catalog.search"), "aria-label": t("catalog.search"), class: "field field-inline" %>
+    <% if filter_key %>
+      <%= form.select filter_key, send("#{filter_key.to_s.delete_suffix("_id")}_options"),
+            { include_blank: screen_t("index.all_parents"), selected: params[filter_key] }, "aria-label": model.human_attribute_name(filter_key.to_s.delete_suffix("_id")), class: "field field-inline" %>
+    <% end %>
+    <%= form.submit t("catalog.filter"), name: nil, class: "btn btn-secondary" %>
+  <% end %>
+  <% if allowed_to?(model.new, :create?) %>
+    <%= link_to screen_t("index.new"), url_for(action: :new), class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<% if @page.records.empty? %>
+  <p class="text-muted"><%= params[:q].present? || (filter_key && params[filter_key].present?) ? t("catalog.no_matches") : screen_t("index.empty") %></p>
+<% else %>
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th><%= model.human_attribute_name(:name) %></th>
+          <%= render "head" %>
+          <th><span class="sr-only"><%= t("catalog.actions") %></span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @page.records.each do |record| %>
+          <tr id="<%= dom_id(record) %>">
+            <td class="font-medium"><%= record.name %></td>
+            <%= render "cells", record: record %>
+            <td>
+              <div class="flex justify-end gap-3 text-sm">
+                <%= link_to t("catalog.edit"), url_for(action: :edit, id: record), class: "link text-accent" %>
+                <%= button_to t("catalog.remove"), url_for(action: :destroy, id: record), method: :delete,
+                      form: { data: { turbo_confirm: t("catalog.confirm_remove", name: record.name) } },
+                      class: "link link-danger" %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<nav class="mt-3 flex justify-end gap-3" aria-label="<%= t("catalog.pagination") %>">
+  <% if params[:after].present? %>
+    <%= link_to t("catalog.first_page"), url_for(request.query_parameters.except("after").merge(action: :index)), class: "btn btn-secondary" %>
+  <% end %>
+  <% if @page.next_cursor %>
+    <%= link_to t("catalog.next_page"), url_for(request.query_parameters.merge(action: :index, after: @page.next_cursor)), class: "btn btn-secondary", rel: "next" %>
+  <% end %>
+</nav>

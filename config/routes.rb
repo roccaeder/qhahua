@@ -18,6 +18,10 @@ Rails.application.routes.draw do
     resources :members, only: %i[ index create update destroy ]
   end
 
+  scope "/o/:slug", module: :catalog do
+    resources :categories, :subcategories, :product_families, :units, except: :show
+  end
+
   # Tras el login: redirige a la empresa por defecto del usuario.
   root "identity/home#show"
 end

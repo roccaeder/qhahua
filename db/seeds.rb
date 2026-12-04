@@ -26,3 +26,31 @@ if Rails.env.development?
 
   puts "Empresa de ejemplo: #{second.name} (/o/#{second.slug})"
 end
+
+if Rails.env.development?
+  # Taxonomía de ejemplo para Acme. Los nombres son genéricos, no datos reales.
+  taxonomy = {
+    "Termos" => [ "Hasta 1 litro", "Más de 1 litro" ],
+    "Botellas térmicas" => [ "Hasta 500 ml", "Más de 500 ml" ],
+    "Tomatodos" => [],
+    "Vasos y tazas térmicas" => [],
+    "Contenedores de comida" => [],
+    "Jarras y dispensadores" => []
+  }
+
+  Current.set(organization: Identity::Organization.find_by!(slug: "acme")) do
+    units = { "Unidad" => "und", "Litro" => "L", "Kilogramo" => "kg" }.to_h do |name, symbol|
+      [ name, Catalog::Unit.find_or_create_by!(name: name) { |unit| unit.symbol = symbol } ]
+    end
+    category = Catalog::Category.find_or_create_by!(name: "Térmicos y contenedores")
+
+    taxonomy.each do |subcategory_name, family_names|
+      subcategory = category.subcategories.find_or_create_by!(name: subcategory_name)
+      family_names.each do |family_name|
+        subcategory.product_families.find_or_create_by!(name: family_name) { |family| family.unit = units.fetch("Unidad") }
+      end
+    end
+  end
+
+  puts "Catálogo de ejemplo en /o/acme/categories"
+end

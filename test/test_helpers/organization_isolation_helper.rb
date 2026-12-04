@@ -5,10 +5,14 @@
 #     assert_isolated_between_organizations ImportBatch, attributes: { filename: "a.xlsx" }
 #   end
 module OrganizationIsolationHelper
+  # attributes puede ser un lambda cuando necesita crear antes un padre en la
+  # misma empresa: -> { { category: Catalog::Category.create!(name: "A") } }
   def assert_isolated_between_organizations(model, attributes: {})
     organization_a = Identity::Organization.create!(name: "Aislamiento A")
     organization_b = Identity::Organization.create!(name: "Aislamiento B")
-    record = Current.set(organization: organization_a) { model.create!(attributes) }
+    record = Current.set(organization: organization_a) do
+      model.create!(attributes.respond_to?(:call) ? attributes.call : attributes)
+    end
 
     Current.set(organization: organization_a) do
       assert model.exists?(record.id), "#{model} debe ser visible para su propia empresa"
