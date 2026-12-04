@@ -19,8 +19,9 @@ module NavigationHelper
 
   private
     def administration_items
-      return [] unless allowed_to?(Identity::Membership, :index?)
-
-      [ Item.new(:members, :members, members_path(Current.organization)) ]
+      items = []
+      items << Item.new(:members, :members, members_path(Current.organization)) if allowed_to?(Identity::Membership, :index?)
+      items << Item.new(:catalog, :catalog, catalog_path(Current.organization)) if allowed_to?(Catalog::Category, :index?)
+      items
     end
 end
