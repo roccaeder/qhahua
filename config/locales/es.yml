@@ -33,6 +33,10 @@ es:
         symbol: "Abreviatura"
         product_families: "familias"
         product_families_count: "Familias"
+      catalog/material:
+        name: "Nombre"
+      catalog/brand:
+        name: "Nombre"
 
   sessions:
     new:
@@ -190,6 +194,26 @@ es:
         title: "Nueva unidad"
       edit:
         title: "Editar unidad"
+    materials:
+      index:
+        title: "Materiales"
+        subtitle: "De qué está hecho el producto."
+        new: "Nuevo material"
+        empty: "Todavía no hay materiales."
+      new:
+        title: "Nuevo material"
+      edit:
+        title: "Editar material"
+    brands:
+      index:
+        title: "Marcas"
+        subtitle: "Las mayúsculas no cuentan: «KALLPA» y «Kallpa» son la misma."
+        new: "Nueva marca"
+        empty: "Todavía no hay marcas."
+      new:
+        title: "Nueva marca"
+      edit:
+        title: "Editar marca"
 
   authorization:
     forbidden:
@@ -217,6 +241,8 @@ es:
       subcategories: "Subcategorías"
       product_families: "Familias"
       units: "Unidades"
+      materials: "Materiales"
+      brands: "Marcas"
 
   auth:
     show_password: "Mostrar"
