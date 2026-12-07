@@ -40,7 +40,7 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 # Desde image_processing 2.0 hay que declarar el backend; Active Storage pide ruby-vips >= 2.2.1.
 # require: false porque Active Storage lo carga solo cuando hace falta; así Rails arranca
 # aunque la máquina no tenga libvips (por ejemplo, el job scan_js del CI).
