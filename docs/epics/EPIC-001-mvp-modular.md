@@ -144,12 +144,13 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 
 ## F2 · Catalog (catálogo y entidades)
 
-Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40), CA-04 (#41), CA-07 (#42), CA-05 (#43).
+Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41), CA-07 (#42), CA-05 (#43). CA-02 (#39) se movió a la Parte 3: necesita los nombres reales del Excel.
 
 ### CA-01 · Taxonomía de 3 niveles · M
 - `categories` → `subcategories` → `product_families`. Cada familia apunta a una unidad (`units`: nombre y abreviatura) que la empresa administra.
 - Una pantalla por tabla (Categorías, Subcategorías, Familias y Unidades) con búsqueda, filtro por padre y paginación por cursor. La asociación se elige en el formulario y es obligatoria.
 - Sin patrón Composite: con tres niveles fijos bastan tres modelos.
+- Los niveles son tipos de producto (Termos → Termo, Termo para comida). La capacidad, el material y la marca se guardan en cada registro (CA-07), nunca como nivel del catálogo.
 - Cada empresa tiene su propia taxonomía; la ven y gestionan owner y admin.
 - Todo por organización.
 - **Aceptación:** cada nivel se administra en su pantalla; no se puede borrar un nodo con hijos o registros asociados.
@@ -159,18 +160,21 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40)
 - Búsqueda por similitud con `pg_trgm` y `unaccent`.
 - **Aceptación:** "ACME CO., LTD" y "Acme Co Ltd" se proponen como el mismo proveedor; tests con nombres inventados (el repo es público).
 
-### CA-03 · Reglas de clasificación y listas de exclusión · M
-- `classification_rules` (`rule_type`, `pattern`, `priority`, `source`) y `exclusion_lists`.
-- Fachada `Catalog.add_rule(...)` y `Catalog.merge_suppliers(...)`.
-- **Aceptación:** la regla de mayor prioridad gana; una regla creada desde Review queda con `source: "review"`.
+### CA-03 · Reglas de clasificación · M
+- `classification_rules` (palabras clave → familia), con su pantalla. Únicas por empresa sin importar mayúsculas ni tildes (`match_key`).
+- La regla dice solo qué producto es: apunta a una familia. Capacidad, material y marca salen de la misma descripción (CA-07).
+- Sin tipos de regla ni prioridad numérica: si coinciden varias, gana la de más palabras; si empatan, la fila va a revisión como ambigua (lo aplica CA-05).
+- **Ninguna fila se descarta:** no hay lista de exclusión ni "fuera de mercado". Un producto distinto (por ejemplo, una hielera) recibe su propia categoría. Las filas que ninguna regla clasifica quedan **sin clasificar** y se resuelven en la revisión.
+- El origen de la regla y `Catalog.add_rule` llegan con Review (Parte 5); `Catalog.merge_suppliers` con CA-02, que se movió a la Parte 3.
+- **Aceptación:** una regla siempre lleva a una familia de la misma empresa; "Termo" y "TÉRMO" no se registran dos veces.
 
 ### CA-04 · Repository para Python · M
-- **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee reglas, exclusiones y alias con SQL, sin conocer Active Record.
+- **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee el catálogo y las reglas con SQL, sin conocer Active Record.
 - **Aceptación:** tests de Python con una base de prueba; tipado estricto.
 
 ### CA-05 · Estrategias de clasificación en Python · L
-- **Patrón:** Strategy. Exclusiones → `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
-- Lo dudoso lleva un motivo de revisión: ambigua, fuera de mercado, sin categoría o precio atípico.
+- **Patrón:** Strategy. `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
+- Lo dudoso lleva un motivo de revisión: ambigua, sin categoría o precio atípico. Ninguna fila se descarta.
 - Encadenamiento: la primera estrategia con confianza suficiente gana.
 - **Aceptación:** tests por estrategia y del encadenamiento; agregar una estrategia no modifica las existentes.
 
@@ -207,7 +211,7 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40)
 
 ### IN-04 · Adapter de Veritrade y etapas del pipeline · L
 - **Patrones:** Adapter + Pipeline. Adapter por formato de Veritrade (cabecera con periodo y registros declarados; 30 columnas).
-- Etapas independientes y probables por separado: convertir (Excel → Parquet en R2), normalizar, excluir, clasificar (CA-05), cargar.
+- Etapas independientes y probables por separado: convertir (Excel → Parquet en R2), normalizar, clasificar (CA-05), cargar. Ninguna fila se descarta.
 - Cada fila original va a `raw_customs_records` (con `validation_errors`).
 - **Aceptación:** un Excel real de ejemplo produce `rows_read`, `rows_loaded` y `rows_rejected` correctos; las filas inválidas quedan con su error.
 
@@ -255,7 +259,7 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40)
 - **Aceptación:** se puede revisar un ítem completo solo con el teclado.
 
 ### RV-02 · Comandos de decisión · L
-- **Patrón:** Command. `AcceptSuggestion`, `Reclassify`, `Exclude`, `MergeSupplier` y `FixUnit`, registrados en `Review::COMMANDS`.
+- **Patrón:** Command. `AcceptSuggestion`, `Reclassify`, `MergeSupplier` y `FixUnit`, registrados en `Review::COMMANDS`.
 - Fachada `Review.decide(item:, command:, params:)`: ejecuta, guarda `review_decisions` (auditable) y publica `review.decided`.
 - Cada decisión crea su regla en Catalog con `Catalog.add_rule`.
 - **Aceptación:** agregar un comando nuevo no modifica los existentes; tests por comando.
