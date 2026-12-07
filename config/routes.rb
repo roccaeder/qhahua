@@ -20,7 +20,7 @@ Rails.application.routes.draw do
 
   scope "/o/:slug", module: :catalog do
     resources :categories, :subcategories, :product_families, :units,
-      :materials, :brands, except: :show
+      :materials, :brands, :classification_rules, except: :show
   end
 
   # Tras el login: redirige a la empresa por defecto del usuario.

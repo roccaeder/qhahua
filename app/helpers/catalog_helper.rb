@@ -19,6 +19,15 @@ module CatalogHelper
     "#{subcategory.category.name} › #{subcategory.name}"
   end
 
+  def product_family_options
+    Catalog::ProductFamily.preload(subcategory: :category)
+      .map { |family| [ product_family_label(family), family.id ] }.sort_by(&:first)
+  end
+
+  def product_family_label(family)
+    "#{subcategory_label(family.subcategory)} › #{family.name}"
+  end
+
   def unit_options
     Catalog::Unit.order(:name).map { |unit| [ "#{unit.name} (#{unit.symbol})", unit.id ] }
   end
