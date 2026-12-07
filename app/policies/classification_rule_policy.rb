@@ -1,0 +1,2 @@
+class ClassificationRulePolicy < CatalogPolicy
+end

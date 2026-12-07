@@ -7,7 +7,8 @@ class CatalogPolicyTest < ActiveSupport::TestCase
     ProductFamilyPolicy => Catalog::ProductFamily,
     UnitPolicy => Catalog::Unit,
     MaterialPolicy => Catalog::Material,
-    BrandPolicy => Catalog::Brand
+    BrandPolicy => Catalog::Brand,
+    ClassificationRulePolicy => Catalog::ClassificationRule
   }.freeze
 
   setup { @organization = identity_organizations(:acme) }
