@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -34,6 +34,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.index "organization_id, lower((name)::text)", name: "index_categories_on_organization_and_name", unique: true
     t.index ["id", "organization_id"], name: "index_categories_on_id_and_organization_id", unique: true
     t.index ["organization_id"], name: "index_categories_on_organization_id"
+  end
+
+  create_table "classification_rules", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "product_family_id", null: false
+    t.string "name", null: false
+    t.string "match_key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "match_key"], name: "index_classification_rules_on_organization_id_and_match_key", unique: true
+    t.index ["organization_id"], name: "index_classification_rules_on_organization_id"
+    t.index ["product_family_id"], name: "index_classification_rules_on_product_family_id"
   end
 
   create_table "materials", force: :cascade do |t|
@@ -72,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
     t.datetime "updated_at", null: false
     t.bigint "unit_id", null: false
     t.index "subcategory_id, lower((name)::text)", name: "index_product_families_on_subcategory_and_name", unique: true
+    t.index ["id", "organization_id"], name: "index_product_families_on_id_and_organization_id", unique: true
     t.index ["organization_id"], name: "index_product_families_on_organization_id"
     t.index ["subcategory_id"], name: "index_product_families_on_subcategory_id"
     t.index ["unit_id"], name: "index_product_families_on_unit_id"
@@ -120,6 +133,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
 
   add_foreign_key "brands", "organizations"
   add_foreign_key "categories", "organizations"
+  add_foreign_key "classification_rules", "organizations"
+  add_foreign_key "classification_rules", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "materials", "organizations"
   add_foreign_key "memberships", "organizations"
   add_foreign_key "memberships", "users"

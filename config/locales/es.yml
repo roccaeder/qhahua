@@ -24,6 +24,7 @@ es:
         product_families_count: "Familias"
       catalog/product_family:
         name: "Nombre"
+        classification_rules: "reglas"
         subcategory: "Subcategoría"
         subcategory_id: "Subcategoría"
         unit: "Unidad"
@@ -37,6 +38,10 @@ es:
         name: "Nombre"
       catalog/brand:
         name: "Nombre"
+      catalog/classification_rule:
+        name: "Palabras clave"
+        product_family: "Familia"
+        product_family_id: "Familia"
 
   sessions:
     new:
@@ -145,6 +150,7 @@ es:
       category: "Todavía no hay categorías."
       subcategory: "Todavía no hay subcategorías."
       unit: "Todavía no hay unidades."
+      product_family: "Todavía no hay familias."
     pagination: "Páginas"
     first_page: "Volver al inicio"
     next_page: "Siguientes"
@@ -214,6 +220,17 @@ es:
         title: "Nueva marca"
       edit:
         title: "Editar marca"
+    classification_rules:
+      index:
+        title: "Reglas"
+        subtitle: "Si la descripción contiene estas palabras, la fila es de esa familia. Si coinciden varias, gana la de más palabras."
+        new: "Nueva regla"
+        empty: "Todavía no hay reglas."
+        all_parents: "Todas las familias"
+      new:
+        title: "Nueva regla"
+      edit:
+        title: "Editar regla"
 
   authorization:
     forbidden:
@@ -243,6 +260,7 @@ es:
       units: "Unidades"
       materials: "Materiales"
       brands: "Marcas"
+      classification_rules: "Reglas"
 
   auth:
     show_password: "Mostrar"
