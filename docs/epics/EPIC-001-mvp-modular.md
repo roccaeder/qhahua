@@ -174,9 +174,11 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-02 (#39), CA-03 (#40)
 - Encadenamiento: la primera estrategia con confianza suficiente gana.
 - **Aceptación:** tests por estrategia y del encadenamiento; agregar una estrategia no modifica las existentes.
 
-### CA-06 · Materiales, rangos de capacidad y marcas · M
-- Materiales, rangos de capacidad (hasta 400 ml, 400–700 ml, 700 ml–1 L, 1–2 L, más de 2 L) y marcas con sus variantes de escritura.
-- **Aceptación:** los rangos no se superponen ni dejan huecos; "Stanley" y "STANLEY" son la misma marca.
+### CA-06 · Materiales y marcas · S
+- `materials` y `brands`, cada una con su pantalla. Los nombres no se repiten, sin distinguir mayúsculas.
+- Sin tabla de rangos de capacidad: la capacidad se lee de la descripción de cada registro (CA-07).
+- Sin variantes de marca: cómo se reconocen las escrituras distintas se resuelve al extraer (CA-07), si hace falta.
+- **Aceptación:** "Kallpa" y "KALLPA" son la misma marca (tests con marcas inventadas); una empresa no ve los de otra.
 
 ### CA-07 · Extraer material, capacidad y marca en Python · M
 - Limpia la descripción, reconoce capacidad (ml, L, oz), material y marca, y marca los casos dudosos. Sin IA.

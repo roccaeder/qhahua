@@ -54,3 +54,16 @@ if Rails.env.development?
 
   puts "Catálogo de ejemplo en /o/acme/categories"
 end
+
+if Rails.env.development?
+  # Materiales y marcas de ejemplo para Acme. Las marcas son inventadas.
+  Current.set(organization: Identity::Organization.find_by!(slug: "acme")) do
+    [ "Acero inoxidable", "Plástico", "Vidrio", "Aluminio", "Metal (otro)", "Sin identificar" ].each do |name|
+      Catalog::Material.find_or_create_by!(name: name)
+    end
+
+    [ "Sin marca", "Andina" ].each { |name| Catalog::Brand.find_or_create_by!(name: name) }
+  end
+
+  puts "Atributos de ejemplo en /o/acme/materials"
+end
