@@ -26,7 +26,9 @@ module NavigationHelper
         Item.new(:categories, :categories, categories_path(Current.organization)),
         Item.new(:subcategories, :subcategories, subcategories_path(Current.organization)),
         Item.new(:product_families, :product_families, product_families_path(Current.organization)),
-        Item.new(:units, :units, units_path(Current.organization))
+        Item.new(:units, :units, units_path(Current.organization)),
+        Item.new(:materials, :materials, materials_path(Current.organization)),
+        Item.new(:brands, :brands, brands_path(Current.organization))
       ]
     end
 
