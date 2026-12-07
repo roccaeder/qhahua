@@ -10,12 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
   enable_extension "unaccent"
+
+  create_table "brands", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_brands_on_organization_and_name", unique: true
+    t.index ["organization_id"], name: "index_brands_on_organization_id"
+  end
 
   create_table "categories", force: :cascade do |t|
     t.bigint "organization_id", null: false
@@ -25,6 +34,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
     t.index "organization_id, lower((name)::text)", name: "index_categories_on_organization_and_name", unique: true
     t.index ["id", "organization_id"], name: "index_categories_on_id_and_organization_id", unique: true
     t.index ["organization_id"], name: "index_categories_on_organization_id"
+  end
+
+  create_table "materials", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_materials_on_organization_and_name", unique: true
+    t.index ["organization_id"], name: "index_materials_on_organization_id"
   end
 
   create_table "memberships", force: :cascade do |t|
@@ -100,7 +118,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "brands", "organizations"
   add_foreign_key "categories", "organizations"
+  add_foreign_key "materials", "organizations"
   add_foreign_key "memberships", "organizations"
   add_foreign_key "memberships", "users"
   add_foreign_key "product_families", "organizations"
