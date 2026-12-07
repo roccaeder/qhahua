@@ -55,6 +55,7 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 
 - **Cada tabla tiene su propia pantalla** en el menú (lista con búsqueda y paginación, y formulario aparte para crear y editar). No se juntan varias en un árbol o una sola vista.
 - La asociación con otro registro se elige en ese formulario.
+- **El catálogo describe tipos de producto.** La capacidad, el material y la marca son datos de cada registro (se leen de su descripción); nunca son categorías, subcategorías ni familias.
 - Una pantalla nueva es una subclase de `Catalog::ResourcesController` con sus parciales `_head`, `_cells` y `_fields`.
 
 ### Autorización
@@ -126,7 +127,7 @@ Las suscripciones van **todas** en `config/initializers/event_subscriptions.rb`,
 | Template Method | `Exports::BaseExport` y subclases | Si solo hay una variante |
 | Strategy | Clasificación (reglas → similitud → ML) en Python; costo puesto por régimen | Si solo hay un algoritmo |
 | Adapter | Formatos de Veritrade en Python | — |
-| Pipeline | Etapas de ingesta (convertir, normalizar, excluir, clasificar, cargar) | — |
+| Pipeline | Etapas de ingesta (convertir, normalizar, clasificar, cargar) | — |
 | State Machine | `import_batches.status`, `export_requests.status` | Estados sin transiciones con reglas |
 | Observer / eventos | `EventBus` sobre `ActiveSupport::Notifications`; progreso por Turbo Streams | Llamadas que necesitan respuesta síncrona |
 | Query Object | `Records::SearchQuery`, `Analytics::*Query` | Un `where` simple: usa un scope |

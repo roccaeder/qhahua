@@ -28,14 +28,12 @@ if Rails.env.development?
 end
 
 if Rails.env.development?
-  # Taxonomía de ejemplo para Acme. Los nombres son genéricos, no datos reales.
+  # Taxonomía de ejemplo para Acme. Las familias son tipos de producto: la
+  # capacidad, el material y la marca se leen de cada descripción.
   taxonomy = {
-    "Termos" => [ "Hasta 1 litro", "Más de 1 litro" ],
-    "Botellas térmicas" => [ "Hasta 500 ml", "Más de 500 ml" ],
-    "Tomatodos" => [],
-    "Vasos y tazas térmicas" => [],
-    "Contenedores de comida" => [],
-    "Jarras y dispensadores" => []
+    "Termos" => [ "Termo", "Termo para comida" ],
+    "Botellas térmicas" => [ "Botella térmica" ],
+    "Vasos y tazas" => [ "Vaso térmico", "Taza" ]
   }
 
   Current.set(organization: Identity::Organization.find_by!(slug: "acme")) do
@@ -58,7 +56,7 @@ end
 if Rails.env.development?
   # Materiales y marcas de ejemplo para Acme. Las marcas son inventadas.
   Current.set(organization: Identity::Organization.find_by!(slug: "acme")) do
-    [ "Acero inoxidable", "Plástico", "Vidrio", "Aluminio", "Metal (otro)", "Sin identificar" ].each do |name|
+    [ "Acero inoxidable", "Plástico", "Vidrio", "Cerámica", "Aluminio", "Metal (otro)", "Sin identificar" ].each do |name|
       Catalog::Material.find_or_create_by!(name: name)
     end
 
@@ -66,4 +64,17 @@ if Rails.env.development?
   end
 
   puts "Atributos de ejemplo en /o/acme/materials"
+end
+
+if Rails.env.development?
+  # Reglas de ejemplo para Acme.
+  Current.set(organization: Identity::Organization.find_by!(slug: "acme")) do
+    { "termo" => "Termo", "termo de comida" => "Termo para comida", "botella termica" => "Botella térmica" }.each do |keywords, family_name|
+      Catalog::ClassificationRule.find_or_create_by!(name: keywords) do |rule|
+        rule.product_family = Catalog::ProductFamily.find_by!(name: family_name)
+      end
+    end
+  end
+
+  puts "Reglas de ejemplo en /o/acme/classification_rules"
 end
