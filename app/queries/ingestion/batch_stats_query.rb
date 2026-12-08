@@ -14,7 +14,7 @@ module Ingestion
       def auto_share = (Rational(auto_rows, rows_loaded) if rows_loaded.positive?)
     end
 
-    EMPTY = Stats.new(rows_loaded: 0, auto_rows: 0, review_rows: 0, review_fob: BigDecimal(0))
+    EMPTY = Stats.new(rows_loaded: 0, auto_rows: 0, review_rows: 0, review_fob: Money.usd(0))
 
     def call(batch_ids)
       NormalizedImportItem.where(import_batch_id: batch_ids).group(:import_batch_id).pluck(
@@ -24,7 +24,7 @@ module Ingestion
         Arel.sql("count(*) FILTER (WHERE #{NEEDS_REVIEW})"),
         Arel.sql("coalesce(sum(fob_usd) FILTER (WHERE #{NEEDS_REVIEW}), 0)")
       ).to_h do |batch_id, rows_loaded, auto_rows, review_rows, review_fob|
-        [ batch_id, Stats.new(rows_loaded:, auto_rows:, review_rows:, review_fob:) ]
+        [ batch_id, Stats.new(rows_loaded:, auto_rows:, review_rows:, review_fob: Money.usd(review_fob)) ]
       end.tap { |stats| stats.default = EMPTY }
     end
   end

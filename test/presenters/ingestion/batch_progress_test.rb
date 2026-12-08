@@ -29,7 +29,7 @@ class Ingestion::BatchProgressTest < ActiveSupport::TestCase
   end
 
   test "a completed batch has every step done with its numbers" do
-    stats = Ingestion::BatchStatsQuery::Stats.new(rows_loaded: 4, auto_rows: 3, review_rows: 1, review_fob: BigDecimal(5))
+    stats = Ingestion::BatchStatsQuery::Stats.new(rows_loaded: 4, auto_rows: 3, review_rows: 1, review_fob: Money.usd(5))
 
     progress = progress_for({ status: "completed", declared_rows: 4, rows_read: 4, rows_with_errors: 1 }, stats)
 
