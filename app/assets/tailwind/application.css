@@ -119,4 +119,42 @@
   .alert { @apply mb-5 inline-block rounded-lg px-3 py-2 font-medium; }
   .alert-good { @apply bg-good-soft text-good; }
   .alert-bad { @apply bg-bad-soft text-bad; }
+
+  /* ---------- Carga de archivos (sección "Carga" del demo) ---------- */
+  .card-title { @apply text-[15px] font-semibold; }
+  .note { @apply text-xs text-muted; }
+  .num { @apply text-right tabular-nums; }
+
+  /* Dos tercios y un tercio; una sola columna en pantallas angostas. */
+  .split { @apply grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]; }
+
+  .drop { @apply grid cursor-pointer justify-items-center gap-1.5 rounded-[10px] border-2 border-dashed border-accent bg-accent-soft px-4 py-6.5 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent; }
+  .drop-title { @apply text-base font-semibold text-accent; }
+  .drop[data-over] { @apply brightness-97; }
+
+  .bar { @apply h-2 overflow-hidden rounded-full border border-line bg-surface-2; }
+  .bar > i { @apply block h-full bg-accent transition-[width] duration-400 motion-reduce:transition-none; }
+
+  .steps { @apply mt-3 grid gap-2; }
+  .steps > li { @apply grid grid-cols-[26px_minmax(0,1fr)_auto] items-start gap-2.5 rounded-lg border border-line bg-surface px-3 py-2.5; }
+  .step-dot { @apply grid size-[22px] place-items-center rounded-full border border-line bg-surface-2 text-xs font-semibold text-muted; }
+  .step-done .step-dot { @apply border-good bg-good text-surface; }
+  .step-run .step-dot { @apply border-accent bg-accent text-surface; }
+  .step-warn .step-dot { @apply border-cargo bg-cargo text-surface; }
+  .step-fail .step-dot { @apply border-bad bg-bad text-surface; }
+  .step-title { @apply font-medium; }
+  .step-metric { @apply whitespace-nowrap text-xs text-muted; }
+
+  .kpis { @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,170px),1fr))] gap-3; }
+  .kpi { @apply rounded-[10px] border border-line bg-surface px-3.5 py-3; }
+  .kpi-label { @apply text-[11px] uppercase tracking-[.06em] text-muted; }
+  .kpi-value { @apply mt-0.5 text-[clamp(19px,1.7vw,24px)] font-semibold tabular-nums; }
+
+  /* Aviso con acción (por ejemplo, la cabecera no cuadra con la hoja). */
+  .callout { @apply flex items-start gap-2.5 rounded-[10px] border px-3.5 py-3; }
+  .callout-warn { @apply border-cargo bg-warn-soft; }
+  .callout-good { @apply border-good bg-good-soft; }
+  .callout-icon { @apply font-bold; }
+  .callout-warn .callout-icon { @apply text-cargo; }
+  .callout-good .callout-icon { @apply text-good; }
 }
