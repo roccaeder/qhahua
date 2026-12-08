@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -51,6 +51,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "organization_id, lower((name)::text)", name: "index_brands_on_organization_and_name", unique: true
+    t.index ["id", "organization_id"], name: "index_brands_on_id_and_organization_id", unique: true
     t.index ["organization_id"], name: "index_brands_on_organization_id"
   end
 
@@ -99,6 +100,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "organization_id, lower((name)::text)", name: "index_materials_on_organization_and_name", unique: true
+    t.index ["id", "organization_id"], name: "index_materials_on_id_and_organization_id", unique: true
     t.index ["organization_id"], name: "index_materials_on_organization_id"
   end
 
@@ -111,6 +113,84 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
     t.index ["organization_id"], name: "index_memberships_on_organization_id"
     t.index ["user_id", "organization_id"], name: "index_memberships_on_user_id_and_organization_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "normalized_import_items", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "import_batch_id", null: false
+    t.integer "excel_row", null: false
+    t.date "period_month"
+    t.string "tariff_code"
+    t.string "tariff_description"
+    t.string "customs_office"
+    t.string "declaration_number"
+    t.date "declared_on"
+    t.date "arrives_on"
+    t.string "manifest_number"
+    t.string "importer_tax_id"
+    t.string "importer_name"
+    t.string "supplier_name"
+    t.decimal "gross_weight_kg", precision: 20, scale: 6
+    t.decimal "net_weight_kg", precision: 20, scale: 6
+    t.decimal "quantity_1", precision: 20, scale: 6
+    t.string "unit_1"
+    t.decimal "quantity_2", precision: 20, scale: 6
+    t.string "unit_2"
+    t.decimal "fob_usd", precision: 20, scale: 6
+    t.decimal "freight_usd", precision: 20, scale: 6
+    t.decimal "cfr_usd", precision: 20, scale: 6
+    t.decimal "insurance_usd", precision: 20, scale: 6
+    t.decimal "cif_usd", precision: 20, scale: 6
+    t.string "origin_country"
+    t.string "purchase_country"
+    t.string "loading_port"
+    t.string "transport_mode"
+    t.string "carrier_agency"
+    t.string "customs_agent"
+    t.string "bank"
+    t.string "warehouse"
+    t.string "goods_condition"
+    t.text "commercial_description"
+    t.decimal "ad_valorem_usd", precision: 20, scale: 6
+    t.decimal "igv_usd", precision: 20, scale: 6
+    t.decimal "isc_usd", precision: 20, scale: 6
+    t.decimal "ipm_usd", precision: 20, scale: 6
+    t.decimal "specific_duties_usd", precision: 20, scale: 6
+    t.decimal "surcharge_usd", precision: 20, scale: 6
+    t.decimal "antidumping_usd", precision: 20, scale: 6
+    t.date "shipped_on"
+    t.text "description_1"
+    t.text "description_2"
+    t.text "description_3"
+    t.text "description_4"
+    t.text "description_5"
+    t.string "shipping_line"
+    t.string "origin_freight_agent"
+    t.string "destination_freight_agent"
+    t.string "customs_channel"
+    t.decimal "landed_unit_usd", precision: 20, scale: 6
+    t.decimal "capacity_ml", precision: 12
+    t.bigint "material_id"
+    t.bigint "brand_id"
+    t.string "ambiguous_attributes", default: [], null: false, array: true
+    t.bigint "product_family_id"
+    t.decimal "classification_confidence", precision: 4, scale: 3
+    t.string "classification_method"
+    t.string "review_reason"
+    t.bigint "candidate_family_ids", default: [], null: false, array: true
+    t.boolean "is_outlier", default: false, null: false
+    t.jsonb "row_errors", default: [], null: false
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.datetime "updated_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.index ["brand_id"], name: "index_normalized_import_items_on_brand_id"
+    t.index ["import_batch_id"], name: "index_normalized_import_items_on_import_batch_id"
+    t.index ["material_id"], name: "index_normalized_import_items_on_material_id"
+    t.index ["organization_id", "importer_name"], name: "idx_on_organization_id_importer_name_de6e18b378"
+    t.index ["organization_id", "period_month"], name: "idx_on_organization_id_period_month_08c7ef6218"
+    t.index ["organization_id", "product_family_id"], name: "idx_on_organization_id_product_family_id_285b70dbcc"
+    t.index ["product_family_id"], name: "index_normalized_import_items_on_product_family_id"
+    t.check_constraint "classification_method IS NULL OR (classification_method::text = ANY (ARRAY['rule'::character varying, 'similarity'::character varying]::text[]))", name: "normalized_import_items_method_valid"
+    t.check_constraint "review_reason IS NULL OR (review_reason::text = ANY (ARRAY['ambiguous'::character varying, 'unclassified'::character varying]::text[]))", name: "normalized_import_items_review_reason_valid"
   end
 
   create_table "organizations", force: :cascade do |t|
@@ -204,6 +284,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
   add_foreign_key "materials", "organizations"
   add_foreign_key "memberships", "organizations"
   add_foreign_key "memberships", "users"
+  add_foreign_key "normalized_import_items", "brands", column: ["brand_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "normalized_import_items", "import_batches"
+  add_foreign_key "normalized_import_items", "materials", column: ["material_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "normalized_import_items", "organizations"
+  add_foreign_key "normalized_import_items", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "pipeline_jobs", "organizations"
   add_foreign_key "product_families", "organizations"
   add_foreign_key "product_families", "subcategories", column: ["subcategory_id", "organization_id"], primary_key: ["id", "organization_id"]
