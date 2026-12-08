@@ -147,7 +147,7 @@ Las suscripciones van **todas** en `config/initializers/event_subscriptions.rb`,
 ### Ruby / Rails
 
 - Estilo: `rubocop-rails-omakase`. `bin/rubocop` debe pasar sin errores.
-- **Dinero:** siempre `BigDecimal` / `Money`, columnas `numeric`. **Nunca `Float`** para montos.
+- **Dinero:** siempre `BigDecimal` / `Money`, columnas `numeric`. **Nunca `Float`** para montos: el cop `Qhahua/NoFloatMoney` marca `.to_f` y `Float(...)` sobre valores con nombre de dinero. Para mostrar un monto, `Money#to_s` o `Money#to_compact_s`.
 - Paginación por cursor (keyset), **nunca `OFFSET`**.
 - Migraciones reversibles, con índices para cada `organization_id` y cada clave foránea.
 - Hotwire: Turbo Frames para filtrar sin recargar; Turbo Streams para progreso y respuestas; Stimulus para interacción (`upload`, `progress`, `review_shortcuts`, `chart`, `simulator`).
