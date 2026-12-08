@@ -31,6 +31,7 @@ module Ingestion
 
     def show
       authorize @batch, :show?
+      @row_errors = RowErrorsQuery.new.call(@batch, after: params[:after])
     end
 
     # La pantalla lo pide cada 2 s mientras el lote está en proceso

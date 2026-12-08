@@ -10,7 +10,12 @@
       <%= link_to batch.file.filename, import_batch_path(Current.organization, batch), class: "font-semibold break-words hover:underline" %>
       <span class="note"><%= [ batch_period(batch), t(".uploaded", date: l(batch.created_at, format: :short)) ].compact.join(" · ") %></span>
     </div>
-    <%= batch_status_pill(batch, stats) %>
+    <div class="flex items-center gap-2">
+      <%= batch_status_pill(batch, stats) %>
+      <% if batch.status == "failed" && allowed_to?(batch, :retry?) %>
+        <%= button_to t(".retry"), import_batch_retry_path(Current.organization, batch), class: "btn btn-secondary" %>
+      <% end %>
+    </div>
   </div>
 
   <div class="bar mt-2.5" role="progressbar" aria-label="<%= t(".bar") %>"
@@ -26,7 +31,13 @@
           <div class="step-title"><%= step.title %> <span class="sr-only">(<%= t("ingestion.progress.states_sr.#{step.state}") %>)</span></div>
           <div class="note"><%= step.detail %></div>
         </div>
-        <span class="step-metric"><%= step.metric %></span>
+        <span class="step-metric">
+          <% if step.key == "clean" && batch.rows_with_errors.to_i.positive? %>
+            <%= link_to step.metric, import_batch_path(Current.organization, batch, anchor: "row_errors"), class: "link" %>
+          <% else %>
+            <%= step.metric %>
+          <% end %>
+        </span>
       </li>
     <% end %>
   </ol>
