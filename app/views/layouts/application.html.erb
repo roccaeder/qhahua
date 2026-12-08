@@ -16,7 +16,8 @@
       <div class="fixed inset-0 z-20 hidden bg-canvas/80 group-data-open:block lg:group-data-open:hidden" data-action="click->nav#close"></div>
 
       <main class="px-4 py-6 lg:pl-66 lg:pr-6">
-        <div class="mx-auto max-w-5xl">
+        <%# Una pantalla con mucha información (como Carga de archivos) pide más ancho. %>
+        <div class="mx-auto <%= content_for?(:wide) ? "max-w-[1320px]" : "max-w-5xl" %>">
           <%= render "shared/flash" %>
           <%= yield %>
         </div>
