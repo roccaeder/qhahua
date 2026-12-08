@@ -27,6 +27,8 @@ Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/r
 
 ## Módulos
 
+- `worker.py`: toma trabajos de `pipeline_jobs` y los despacha por `kind` (`HANDLERS`), con reintentos y espera creciente.
+- `shared/job_queue.py`: `PostgresJobQueue`, detrás del `Protocol` `JobQueue`: toma con `FOR UPDATE SKIP LOCKED`, completa, reprograma o marca `failed`.
 - `shared/contracts.py`: `validate(kind, payload)` revisa el `payload` de un trabajo contra su contrato en `contracts/` (raíz del repo) y devuelve los campos que fallan.
 - `catalog/`: lee el catálogo de una empresa (reglas, materiales y marcas) con `PostgresCatalogRepository`, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
   - `normalize` limpia una descripción igual que el `match_key` de Rails.
