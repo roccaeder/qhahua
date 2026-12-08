@@ -166,6 +166,8 @@ Solo toma los `kind` que tienen handler en `build_handlers`. Hoy existe `ingest`
 4. Carga las filas en `normalized_import_items`, reemplazando las del lote.
 5. Deja el lote `completed`, con el periodo, los registros declarados, las filas leídas y cuántas tienen errores.
 
+En cada paso guarda `import_batches.current_step` (`check`, `clean`, `classify`, `load`). La pantalla **Carga de archivos** lo pide cada 2 s mientras el lote está en proceso y muestra el avance sin recargar.
+
 Si el worker se rinde, el lote queda `failed`.
 
 ### Correrlo solo

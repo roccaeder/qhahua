@@ -39,6 +39,7 @@ Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/r
   - Pasa el lote a `processing`, lee el archivo y lo enriquece con el catálogo de la empresa.
   - Carga las filas y cierra el lote con su resumen.
   - El lote lo actualiza `PostgresBatchRepository` (`ingestion/batches.py`), con UPDATE condicionados al estado y filtrados por `organization_id`.
+  - En cada paso guarda `current_step` (`Step`: `check`, `clean`, `classify`, `load`) para que la pantalla de carga muestre el avance.
 - `shared/file_store.py`: `DiskFileStore`, detrás del `Protocol` `FileStore`, encuentra un archivo de Active Storage por su clave. R2 se agrega con el despliegue.
 - `shared/job_queue.py`: `PostgresJobQueue`, detrás del `Protocol` `JobQueue`: toma con `FOR UPDATE SKIP LOCKED`, completa, reprograma o marca `failed`.
 - `shared/contracts.py`: `validate(kind, payload)` revisa el `payload` de un trabajo contra su contrato en `contracts/` (raíz del repo) y devuelve los campos que fallan.

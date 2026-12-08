@@ -247,6 +247,13 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 - Aviso cuando la cabecera declara más registros que los que trae la hoja, con botón **Confirmar** que queda registrado (decisión del 7-dic-2026).
 - **Historial de cargas** por mes: filas, % clasificado solo y estado.
 - **Aceptación:** la barra avanza sin recargar; al terminar muestra el resumen de la carga.
+- **Hecho (#60):** la pantalla sigue la sección "Carga" del demo.
+  - **Una sola pantalla:** zona para arrastrar el Excel, el último lote con su barra y sus pasos, el resultado (KPIs) y el historial.
+  - **Pasos:** Subida, Control, Limpieza y tipado, Clasificación y Carga. El worker los guarda en `import_batches.current_step`.
+  - **Avance en vivo:** el controlador Stimulus `progress` pide cada 2 s `GET …/import_batches/:id/progress`, que responde un Turbo Stream con los pasos, el resultado y la fila del historial. Deja de preguntar cuando el lote termina.
+  - **Aviso de cabecera:** cuando los registros declarados no coinciden con los leídos, el botón **Confirmar** guarda quién y cuándo (`ImportBatchPolicy#confirm_header?`).
+  - **Componentes y consultas:** las estadísticas salen de `Ingestion::BatchStatsQuery`; los pasos, de `Ingestion::BatchProgress` (Presenter); el historial pagina por cursor con `Ingestion::BatchHistoryQuery`.
+
 
 ### IN-07 · Errores por fila y reintento · M
 - Pantalla con errores por fila (paginada por cursor) y botón para reintentar un lote `failed` (`failed → queued`).
