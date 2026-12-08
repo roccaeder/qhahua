@@ -160,18 +160,22 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 - `importers` (RUC único por organización), `canonical_suppliers`, `supplier_aliases` (`raw_name`, `similarity_score`, `review_status`).
 - Búsqueda por similitud con `pg_trgm` y `unaccent`.
 - **Aceptación:** "ACME CO., LTD" y "Acme Co Ltd" se proponen como el mismo proveedor; tests con nombres inventados (el repo es público).
+- **Cerrada sin código (#39, 8-dic-2026):** se revisó el alcance con el Excel real (3.750 filas), como pedía la historia.
+  - **Importadores:** el archivo trae un solo RUC con un solo nombre. El RUC ya identifica al importador y cada fila lo guarda (`normalized_import_items.importer_tax_id`); no hace falta la tabla `importers`.
+  - **Proveedores:** 15 nombres distintos y ninguna variante por mayúsculas, puntuación o sufijos ("CO., LTD" frente a "Co Ltd"). Solo dos pares se parecen, y en ambos el país de origen es distinto.
+  - **Decisión:** no se construyen `canonical_suppliers`, `supplier_aliases`, la búsqueda por similitud ni `Catalog.merge_suppliers`: no tendrían uso real con estos datos. Si un archivo futuro trae variantes del mismo proveedor, se abre una historia nueva con ese caso.
 
 ### CA-03 · Reglas de clasificación · M
 - `classification_rules` (palabras clave → familia), con su pantalla. Únicas por empresa sin importar mayúsculas ni tildes (`match_key`).
 - La regla dice solo qué producto es: apunta a una familia. Capacidad, material y marca salen de la misma descripción (CA-07).
 - Sin tipos de regla ni prioridad numérica: si coinciden varias, gana la de más palabras; si empatan, la fila va a revisión como ambigua (lo aplica CA-05).
 - **Ninguna fila se descarta:** no hay lista de exclusión ni "fuera de mercado". Un producto distinto (por ejemplo, una hielera) recibe su propia categoría. Las filas que ninguna regla clasifica quedan **sin clasificar** y se resuelven en la revisión.
-- El origen de la regla y `Catalog.add_rule` llegan con Review (Parte 5); `Catalog.merge_suppliers` con CA-02, que se movió a la Parte 3.
+- El origen de la regla y `Catalog.add_rule` llegan con Review (Parte 5). `Catalog.merge_suppliers` no se construye (ver CA-02).
 - **Aceptación:** una regla siempre lleva a una familia de la misma empresa; "Termo" y "TÉRMO" no se registran dos veces.
 
 ### CA-04 · Repository para Python · M
 - **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee reglas, materiales y marcas con SQL, sin conocer Active Record, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
-- Solo lo que la clasificación usa; los alias de proveedores llegan con CA-02 (Parte 3).
+- Solo lo que la clasificación usa. No hay alias de proveedores (ver CA-02).
 - El job de Python del CI tiene Postgres y crea las tablas con `bin/rails db:prepare`: el esquema sigue viniendo de Rails.
 - **Aceptación:** tests de Python con una base de prueba y dos empresas; tipado estricto.
 
