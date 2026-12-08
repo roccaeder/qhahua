@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -89,8 +89,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000003) do
     t.integer "declared_rows"
     t.integer "rows_read"
     t.integer "rows_with_errors"
+    t.string "current_step"
+    t.bigint "header_warning_confirmed_by_id"
+    t.datetime "header_warning_confirmed_at"
+    t.index ["header_warning_confirmed_by_id"], name: "index_import_batches_on_header_warning_confirmed_by_id"
     t.index ["organization_id", "file_checksum"], name: "index_import_batches_on_organization_id_and_file_checksum", unique: true
     t.index ["uploaded_by_id"], name: "index_import_batches_on_uploaded_by_id"
+    t.check_constraint "current_step IS NULL OR (current_step::text = ANY (ARRAY['check'::character varying, 'clean'::character varying, 'classify'::character varying, 'load'::character varying]::text[]))", name: "import_batches_current_step_valid"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "import_batches_status_valid"
   end
 
@@ -280,6 +285,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000003) do
   add_foreign_key "classification_rules", "organizations"
   add_foreign_key "classification_rules", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "import_batches", "organizations"
+  add_foreign_key "import_batches", "users", column: "header_warning_confirmed_by_id"
   add_foreign_key "import_batches", "users", column: "uploaded_by_id"
   add_foreign_key "materials", "organizations"
   add_foreign_key "memberships", "organizations"

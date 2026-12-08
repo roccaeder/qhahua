@@ -9,6 +9,22 @@ class Ingestion::ImportBatchTest < ActiveSupport::TestCase
 
   teardown { Current.reset }
 
+  test "knows when the header does not match the sheet" do
+    assert_not @batch.header_mismatch?, "sin leer todavía"
+    @batch.assign_attributes(declared_rows: 10, rows_read: 10)
+    assert_not @batch.header_mismatch?
+    @batch.rows_read = 9
+    assert @batch.header_mismatch?
+  end
+
+  test "is in progress until it completes or fails" do
+    assert @batch.in_progress?
+    %w[queued processing].each { |status| @batch.transition_to(status) }
+    assert @batch.in_progress?
+    @batch.transition_to(:completed)
+    assert_not @batch.in_progress?
+  end
+
   test "a new batch starts pending" do
     assert_equal "pending", @batch.status
   end

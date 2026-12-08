@@ -18,12 +18,26 @@ module Ingestion
       "failed" => %w[queued]
     }.freeze
     STATUSES = TRANSITIONS.keys.freeze
+    IN_PROGRESS = %w[pending queued processing].freeze
+    # Pasos que el worker de Python registra en current_step, en orden.
+    WORKER_STEPS = %w[check clean classify load].freeze
 
     belongs_to :uploaded_by, class_name: "User"
+    belongs_to :header_warning_confirmed_by, class_name: "User", optional: true
     has_one_attached :file
 
     validates :status, inclusion: { in: STATUSES }
     validates :file_checksum, presence: true
+
+    def in_progress? = status.in?(IN_PROGRESS)
+
+    # La cabecera del Excel declara otra cantidad de registros que los que
+    # trae la hoja. Solo se sabe cuando el worker terminó de leer.
+    def header_mismatch?
+      declared_rows.present? && rows_read.present? && declared_rows != rows_read
+    end
+
+    def header_warning_confirmed? = header_warning_confirmed_at.present?
 
     # Result.ok(self) con el estado nuevo, o Result.failure(:invalid_transition)
     # si no está permitida o si otro proceso cambió el estado antes.
