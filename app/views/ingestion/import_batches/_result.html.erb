@@ -40,7 +40,7 @@
       <div class="kpi">
         <div class="kpi-label"><%= t(".to_review") %></div>
         <div class="kpi-value"><%= finished ? number_with_delimiter(stats.review_rows) : "–" %></div>
-        <div class="note"><%= t(".review_fob", amount: compact_usd(stats.review_fob)) if finished %></div>
+        <div class="note"><%= t(".review_fob", amount: stats.review_fob.to_compact_s) if finished %></div>
       </div>
     </div>
     <% if batch.status == "failed" %>

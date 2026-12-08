@@ -15,7 +15,7 @@ class Ingestion::BatchStatsQueryTest < ActiveSupport::TestCase
     assert_equal 3, stats.rows_loaded
     assert_equal 1, stats.auto_rows
     assert_equal 2, stats.review_rows
-    assert_equal BigDecimal("25.25"), stats.review_fob
+    assert_equal Money.usd("25.25"), stats.review_fob
     assert_equal Rational(1, 3), stats.auto_share
   end
 

@@ -12,10 +12,4 @@ class IngestionHelperTest < ActionView::TestCase
     assert_equal "ene-2023 – nov-2026", batch_period(years)
     assert_nil batch_period(Ingestion::ImportBatch.new)
   end
-
-  test "amounts are compact like in the demo" do
-    assert_equal "US$ 1,51 M", compact_usd(BigDecimal("1509751.07"))
-    assert_equal "US$ 48,9 k", compact_usd(BigDecimal("48924.18"))
-    assert_equal "US$ 12,30", compact_usd(BigDecimal("12.3"))
-  end
 end
