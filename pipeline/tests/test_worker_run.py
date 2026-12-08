@@ -34,15 +34,20 @@ def test_on_start_processes_what_was_left_pending(
     assert row == ("completed",)
 
 
-def test_ingests_an_uploaded_file_end_to_end(
-    committed: tuple[Connection, Connection, int], tmp_path: Path
-) -> None:
-    worker, observer, organization_id = committed
-    batch_id = add_batch(worker, organization_id, status="queued")
-    key = "abcd1234veritrade"
-    stored = tmp_path / key[0:2] / key[2:4] / key
+FILE_KEY = "abcd1234veritrade"
+
+
+def store_file(storage_root: Path) -> None:
+    """Deja el Excel donde DiskFileStore lo busca, como lo guarda Rails."""
+    stored = storage_root / FILE_KEY[0:2] / FILE_KEY[2:4] / FILE_KEY
     stored.parent.mkdir(parents=True)
     write_veritrade(stored, [VALID_ROW, VALID_ROW], declared="3")
+
+
+def ingest_once(
+    worker: Connection, organization_id: int, batch_id: int, storage_root: Path
+) -> None:
+    """Encola un trabajo ingest del lote y deja que el worker lo procese."""
     add_job(
         worker,
         organization_id,
@@ -50,12 +55,11 @@ def test_ingests_an_uploaded_file_end_to_end(
         | {
             "organization_id": organization_id,
             "import_batch_id": batch_id,
-            "file_key": key,
+            "file_key": FILE_KEY,
         },
     )
     stop = StopSignal()
-    handlers = build_handlers(worker, tmp_path)
-    ingest = handlers["ingest"]
+    ingest = build_handlers(worker, storage_root)["ingest"]
 
     class StopAfterIngest:
         def run(self, job: Job) -> None:
@@ -67,6 +71,16 @@ def test_ingests_an_uploaded_file_end_to_end(
             stop.requested = True
 
     run(worker, {"ingest": StopAfterIngest()}, stop)
+
+
+def test_ingests_an_uploaded_file_end_to_end(
+    committed: tuple[Connection, Connection, int], tmp_path: Path
+) -> None:
+    worker, observer, organization_id = committed
+    batch_id = add_batch(worker, organization_id, status="queued")
+    store_file(tmp_path)
+
+    ingest_once(worker, organization_id, batch_id, tmp_path)
 
     row = observer.execute(
         "SELECT status, declared_rows, rows_read, rows_with_errors"
@@ -81,3 +95,27 @@ def test_ingests_an_uploaded_file_end_to_end(
     ).fetchall()
     # Sin reglas en el catálogo: las filas se cargan con su motivo de revisión.
     assert loaded == [(7, "unclassified"), (8, "unclassified")]
+
+
+def test_processing_a_batch_again_leaves_the_same_rows(
+    committed: tuple[Connection, Connection, int], tmp_path: Path
+) -> None:
+    worker, observer, organization_id = committed
+    batch_id = add_batch(worker, organization_id, status="queued")
+    store_file(tmp_path)
+    ingest_once(worker, organization_id, batch_id, tmp_path)
+
+    # "Procesar de nuevo" en Rails: el lote vuelve a la cola con sus filas
+    # de la pasada anterior todavía guardadas.
+    worker.execute(
+        "UPDATE import_batches SET status = 'queued' WHERE id = %s", (batch_id,)
+    )
+    ingest_once(worker, organization_id, batch_id, tmp_path)
+
+    row = observer.execute(
+        "SELECT b.status, count(i.id) FROM import_batches b"
+        " LEFT JOIN normalized_import_items i ON i.import_batch_id = b.id"
+        " WHERE b.id = %s GROUP BY b.status",
+        (batch_id,),
+    ).fetchone()
+    assert row == ("completed", 2)
