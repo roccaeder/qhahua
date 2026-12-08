@@ -259,7 +259,7 @@ es:
         submit: "Subir"
         read_only: "Tu rol permite ver las cargas, pero no subir archivos."
       create:
-        received: "Archivo recibido. Queda pendiente de procesar."
+        received: "Archivo recibido. Quedó en la cola para procesarse."
       show:
         subtitle: "Carga del Excel de Veritrade."
         size: "Tamaño"

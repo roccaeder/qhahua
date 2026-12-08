@@ -6,14 +6,15 @@ class IngestionTest < ActiveSupport::TestCase
     @user = users(:one)
   end
 
-  test "register_batch creates a pending batch with the file attached" do
+  test "register_batch creates the batch with the file attached and queues it" do
     blob = upload("octubre.xlsx")
 
     result = Ingestion.register_batch(organization: @organization, user: @user, blob: blob)
 
     assert result.success?
     batch = result.value
-    assert_equal "pending", batch.status
+    assert_equal "queued", batch.status
+    assert_equal 1, Ingestion::PipelineJob.unscoped.where(organization_id: @organization.id).count
     assert_equal @organization.id, batch.organization_id
     assert_equal @user, batch.uploaded_by
     assert_equal blob, batch.file.blob
