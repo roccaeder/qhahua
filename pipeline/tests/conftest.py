@@ -6,6 +6,8 @@ import pytest
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
+from tests.catalog_seed import CatalogSeed
+
 Connection = psycopg.Connection[TupleRow]
 
 # La base de test de Rails: sus tablas las crea `bin/rails db:test:prepare`.
@@ -88,6 +90,10 @@ def committed() -> Iterator[tuple[Connection, Connection, int]]:
                 (organization_id,),
             )
             worker_a.execute(
+                "DELETE FROM normalized_import_items WHERE organization_id = %s",
+                (organization_id,),
+            )
+            worker_a.execute(
                 "DELETE FROM import_batches WHERE organization_id = %s",
                 (organization_id,),
             )
@@ -99,3 +105,8 @@ def committed() -> Iterator[tuple[Connection, Connection, int]]:
             worker_a.execute(
                 "DELETE FROM organizations WHERE id = %s", (organization_id,)
             )
+
+
+@pytest.fixture
+def seed(db: Connection) -> CatalogSeed:
+    return CatalogSeed(db)

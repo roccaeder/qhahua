@@ -74,3 +74,10 @@ def test_ingests_an_uploaded_file_end_to_end(
         (batch_id,),
     ).fetchone()
     assert row == ("completed", 3, 2, 0)
+    loaded = observer.execute(
+        "SELECT excel_row, review_reason FROM normalized_import_items"
+        " WHERE import_batch_id = %s ORDER BY excel_row",
+        (batch_id,),
+    ).fetchall()
+    # Sin reglas en el catálogo: las filas se cargan con su motivo de revisión.
+    assert loaded == [(7, "unclassified"), (8, "unclassified")]

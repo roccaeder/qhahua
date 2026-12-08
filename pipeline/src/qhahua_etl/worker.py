@@ -11,8 +11,10 @@ from typing import Protocol
 
 import psycopg
 
+from qhahua_etl.catalog.repository import PostgresCatalogRepository
 from qhahua_etl.ingestion.batches import PostgresBatchRepository
 from qhahua_etl.ingestion.handler import IngestHandler
+from qhahua_etl.ingestion.items import PostgresItemRepository
 from qhahua_etl.shared.contracts import ContractError, validate
 from qhahua_etl.shared.errors import PermanentError
 from qhahua_etl.shared.file_store import DiskFileStore
@@ -50,7 +52,10 @@ def build_handlers(connection: Connection, storage_root: Path) -> dict[str, Hand
     """Un kind nuevo = un handler nuevo aquí, sin tocar los demás."""
     return {
         "ingest": IngestHandler(
-            PostgresBatchRepository(connection), DiskFileStore(storage_root)
+            batches=PostgresBatchRepository(connection),
+            files=DiskFileStore(storage_root),
+            catalogs=PostgresCatalogRepository(connection),
+            items=PostgresItemRepository(connection),
         ),
     }
 
