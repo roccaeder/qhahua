@@ -228,6 +228,7 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 - Ninguna fila se descarta: las inválidas siguen con sus errores (fila, columna y motivo).
 - Se guarda la diferencia entre registros declarados y filas leídas.
 - **Aceptación:** un Excel de prueba inventado, con la estructura real, da `rows_read` y errores correctos.
+- **Hecho (#58):** el formato real trae 56 columnas; se tipan 48 y no se leen las 8 de precio unitario (se derivan de los totales). Las obligatorias son `Fecha`, `Partida Aduanera`, `Importador`, `Descripcion Comercial`, `Qty 1`, `Und 1`, `U$ FOB Tot` y `U$ CIF Tot`. El lote guarda `period_from`, `period_to`, `declared_rows`, `rows_read` y `rows_with_errors`, y queda `completed` tras leer (IN-05 agrega la carga antes del cierre). Un archivo que no es de Veritrade falla sin reintentos (`PermanentError`) y el lote queda `failed`. El worker lee los archivos con `DiskFileStore`; **`R2FileStore` queda para el despliegue (Parte 6).**
 
 ### IN-05 · Cargar `normalized_import_items` · L
 - Tabla con `organization_id`, `import_batch_id`, `period_month`, las columnas del Excel, los atributos (CA-07), la clasificación (CA-05) y los errores de la fila. Índice por empresa y mes; sin particionar.

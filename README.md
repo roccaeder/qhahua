@@ -156,21 +156,28 @@ Código en [`pipeline/src/qhahua_etl/worker.py`](pipeline/src/qhahua_etl/worker.
 1. Al arrancar procesa lo que quedó pendiente; después espera avisos (`LISTEN pipeline_jobs`) y revisa la cola cada `POLL_SECONDS` (1 s).
 2. Toma cada trabajo con `FOR UPDATE SKIP LOCKED`: varios workers nunca toman el mismo.
 3. Valida el `payload` contra su contrato en [`contracts/`](contracts/README.md). Si no cumple, el trabajo queda `failed` sin reintentos.
-4. Si el handler falla, reintenta hasta `MAX_ATTEMPTS` (3) con espera creciente (30 s, 60 s); después, `failed` con el error en `last_error`.
+4. Si el handler falla, reintenta hasta `MAX_ATTEMPTS` (3) con espera creciente (30 s, 60 s); después, `failed` con el error en `last_error`. Un `PermanentError` (por ejemplo, un archivo que no es de Veritrade) falla de inmediato, sin reintentos.
 
-Solo toma los `kind` que tienen handler en `HANDLERS`. El de `ingest` llega con #58: hasta entonces, los lotes subidos quedan "En cola".
+Solo toma los `kind` que tienen handler en `build_handlers`. Hoy existe `ingest`: lee el Excel del lote (desde `storage/` en desarrollo), guarda en el lote el periodo, los registros declarados, las filas leídas y cuántas tienen errores, y lo deja `completed`. Si el worker se rinde, el lote queda `failed`. Guardar las filas llega con #59.
 
 ### Correrlo solo
 
 ```bash
 cd pipeline
-ETL_DATABASE_URL=postgresql:///qhahua_development uv run python -m qhahua_etl.worker
+ETL_DATABASE_URL=postgresql:///qhahua_development ETL_STORAGE_ROOT=../storage \
+  uv run python -m qhahua_etl.worker
 ```
 
 ### Ver la cola
 
 ```bash
 bin/rails runner "pp Ingestion::PipelineJob.unscoped.order(:id).last(5).map { |j| j.slice(:id, :kind, :status, :attempts, :last_error) }"
+```
+
+### Ver lo que leyó de un lote
+
+```bash
+bin/rails runner "pp Ingestion::ImportBatch.unscoped.order(:id).last(5).map { |b| b.slice(:id, :status, :period_from, :period_to, :declared_rows, :rows_read, :rows_with_errors) }"
 ```
 
 ### Cómo se detiene
@@ -186,6 +193,7 @@ Atrapa `SIGINT` (`Ctrl+C`) y `SIGTERM` (foreman, Docker, Kamal). En vez de corta
 | Secretos de Rails | `config/credentials.yml.enc` | Se editan con `bin/rails credentials:edit` |
 | Llave de credenciales | `config/master.key` | **Nunca se sube.** Guárdala en tu gestor de contraseñas |
 | Conexión del worker | `ETL_DATABASE_URL` | En desarrollo va en `Procfile.dev`; no es secreta |
+| Archivos subidos, para el worker | `ETL_STORAGE_ROOT` | En desarrollo, `../storage` (el servicio Disk de Rails) en `Procfile.dev` |
 | Secretos de despliegue | `.kamal/secrets` | Solo referencias a variables o comandos, nunca valores |
 | Claves de Cloudflare R2 | `config/credentials.yml.enc`, bajo `r2:` | Solo producción; en desarrollo y test los archivos van a disco |
 

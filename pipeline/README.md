@@ -8,7 +8,7 @@ La guía completa (instalación, arquitectura, `bin/dev`) está en el [README pr
 
 ```bash
 uv sync                                   # instalar dependencias
-ETL_DATABASE_URL=postgresql:///qhahua_development \
+ETL_DATABASE_URL=postgresql:///qhahua_development ETL_STORAGE_ROOT=../storage \
   uv run python -m qhahua_etl.worker      # correr el worker
 
 uv run pytest                             # tests (usan la base qhahua_test)
@@ -21,19 +21,27 @@ uv run mypy
 | Variable | Ejemplo | Uso |
 | --- | --- | --- |
 | `ETL_DATABASE_URL` | `postgresql:///qhahua_development` | Conexión a Postgres (obligatoria) |
+| `ETL_STORAGE_ROOT` | `../storage` | Carpeta del servicio Disk de Active Storage, de donde se leen los Excel (obligatoria) |
 | `ETL_TEST_DATABASE_URL` | `postgresql:///qhahua_test` | Base para los tests; si falta, se usa el ejemplo |
 
 Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/rails db:test:prepare` desde la raíz. Cada test deshace sus cambios al terminar.
 
 ## Módulos
 
-- `worker.py`: toma trabajos de `pipeline_jobs` y los despacha por `kind` (`HANDLERS`), con reintentos y espera creciente.
+- `worker.py`: toma trabajos de `pipeline_jobs` y los despacha por `kind` (`build_handlers`), con reintentos y espera creciente. Cada handler cumple el `Protocol` `Handler` (`run` y `give_up`); un `PermanentError` falla sin reintentos.
+- `ingestion/veritrade.py`: lector del Excel de Veritrade en tres etapas puras: `read_header` (periodo, registros declarados y dónde empieza la tabla), la hoja leída como texto y `type_rows` (columnas tipadas según `COLUMNS`, montos en `Decimal`, y una lista `errors` con columna y motivo por fila). Ninguna fila se descarta.
+- `ingestion/handler.py`: `IngestHandler`, el handler de `ingest`: pasa el lote a `processing`, lee el archivo y guarda el resumen con `PostgresBatchRepository` (`ingestion/batches.py`, UPDATE condicionados al estado y filtrados por `organization_id`).
+- `shared/file_store.py`: `DiskFileStore`, detrás del `Protocol` `FileStore`, encuentra un archivo de Active Storage por su clave. R2 se agrega con el despliegue.
 - `shared/job_queue.py`: `PostgresJobQueue`, detrás del `Protocol` `JobQueue`: toma con `FOR UPDATE SKIP LOCKED`, completa, reprograma o marca `failed`.
 - `shared/contracts.py`: `validate(kind, payload)` revisa el `payload` de un trabajo contra su contrato en `contracts/` (raíz del repo) y devuelve los campos que fallan.
 - `catalog/`: lee el catálogo de una empresa (reglas, materiales y marcas) con `PostgresCatalogRepository`, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
   - `normalize` limpia una descripción igual que el `match_key` de Rails.
   - `AttributeExtractor` lee capacidad (en ml), material y marca de cada descripción; si encuentra varios valores distintos, deja el dato vacío y lo marca en `ambiguous`.
   - `Classifier.for_catalog` clasifica cada descripción: primero `RuleStrategy` (reglas exactas) y después `SimilarityStrategy` (palabras casi iguales). Lo que no clasifica sale con su motivo de revisión (`ambiguous` o `unclassified`); ninguna fila se descarta.
+
+## Tests con Excel
+
+Los tests generan Excel inventados con la estructura real (`tests/ingestion/veritrade_file.py`, con `xlsxwriter`). No se suben archivos de Veritrade reales al repo.
 
 ## Dependencias
 
