@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qhahua.app/contracts/ingest/v1",
+  "title": "Trabajo ingest v1",
+  "description": "Procesar un Excel de Veritrade ya subido: Rails lo encola y el worker de Python lo lee.",
+  "type": "object",
+  "required": ["schema_version", "organization_id", "import_batch_id", "file_key"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Versión del contrato. Un cambio incompatible crea un esquema v2.",
+      "const": 1
+    },
+    "organization_id": {
+      "description": "Empresa dueña del lote.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "import_batch_id": {
+      "description": "Lote de importación (import_batches.id).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "file_key": {
+      "description": "Clave del archivo en R2 (active_storage_blobs.key).",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
