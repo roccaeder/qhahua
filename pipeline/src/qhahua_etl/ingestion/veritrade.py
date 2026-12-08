@@ -222,6 +222,8 @@ INVALID = {
     Kind.TARIFF_CODE: "no es una partida de 10 dígitos",
 }
 
+NUL = "\x00"
+
 ERRORS = "errors"
 EXCEL_ROW = "excel_row"
 
@@ -299,7 +301,11 @@ def _first_data_row(columns_row: int) -> int:
 def _clean_text(column: Column, available: list[str]) -> pl.Expr:
     if column.header not in available:
         return pl.lit(None, dtype=pl.String).alias(column.name)
-    stripped = pl.col(column.header).str.strip_chars()
+    # Veritrade deja caracteres NUL en algunos textos (Naviera, Descripcion5…)
+    # y PostgreSQL no los acepta.
+    stripped = (
+        pl.col(column.header).str.replace_all(NUL, "", literal=True).str.strip_chars()
+    )
     return pl.when(stripped == "").then(None).otherwise(stripped).alias(column.name)
 
 

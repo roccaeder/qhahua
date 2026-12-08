@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 
+import polars as pl
 import xlsxwriter
 
 from qhahua_etl.ingestion.veritrade import COLUMNS
@@ -63,3 +64,23 @@ def write_veritrade(
                 sheet.write(6 + offset, column, value)
     workbook.close()
     return path
+
+
+def sheet(
+    *rows: Mapping[str, str | None], headers: list[str] = HEADERS
+) -> pl.DataFrame:
+    """La hoja como la entrega fastexcel con dtypes="string"."""
+    data = {header: [row.get(header) for row in rows] for header in headers}
+    return pl.DataFrame(data, schema=dict.fromkeys(headers, pl.String))
+
+
+VALID_TEXT: dict[str, str | None] = {
+    "Partida Aduanera": "9617001000",
+    "Fecha": "2026-01-09 00:00:00",
+    "Importador": " ANDES HOGAR S.A.C. ",
+    "Qty 1": "12",
+    "Und 1": "U",
+    "U$ FOB Tot": "106.43",
+    "U$ CIF Tot": "110.01",
+    "Descripcion Comercial": "TERMO DE ACERO 500 ML",
+}

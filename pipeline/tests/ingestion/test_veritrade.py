@@ -1,4 +1,3 @@
-from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -14,7 +13,13 @@ from qhahua_etl.ingestion.veritrade import (
     read_veritrade,
     type_rows,
 )
-from tests.ingestion.veritrade_file import HEADERS, VALID_ROW, write_veritrade
+from tests.ingestion.veritrade_file import (
+    HEADERS,
+    VALID_ROW,
+    VALID_TEXT,
+    sheet,
+    write_veritrade,
+)
 
 TOP_ROWS: list[list[str | None]] = [
     ["PERU - IMPORTACIONES", None],
@@ -77,26 +82,6 @@ def test_a_file_without_the_veritrade_header_is_rejected(
 # ── Tipado ────────────────────────────────────────────────────────────────
 
 
-def sheet(
-    *rows: Mapping[str, str | None], headers: list[str] = HEADERS
-) -> pl.DataFrame:
-    """La hoja como la entrega fastexcel con dtypes="string"."""
-    data = {header: [row.get(header) for row in rows] for header in headers}
-    return pl.DataFrame(data, schema=dict.fromkeys(headers, pl.String))
-
-
-VALID_TEXT: dict[str, str | None] = {
-    "Partida Aduanera": "9617001000",
-    "Fecha": "2026-01-09 00:00:00",
-    "Importador": " ANDES HOGAR S.A.C. ",
-    "Qty 1": "12",
-    "Und 1": "U",
-    "U$ FOB Tot": "106.43",
-    "U$ CIF Tot": "110.01",
-    "Descripcion Comercial": "TERMO DE ACERO 500 ML",
-}
-
-
 def errors_of(rows: pl.DataFrame) -> list[list[dict[str, Any]]]:
     return list(rows["errors"].to_list())
 
@@ -149,6 +134,16 @@ def test_a_bad_cell_keeps_the_row_with_its_error(
     assert rows.height == 2
     assert errors_of(rows) == [[], [{"column": header, "message": message}]]
     assert rows["excel_row"].to_list() == [7, 8]
+
+
+def test_removes_nul_characters_that_postgres_rejects() -> None:
+    rows = type_rows(
+        sheet(VALID_TEXT | {"Naviera": "MAERSK\x00 LINE\x00", "Canal": "\x00"}),
+        columns_row=5,
+    )
+
+    assert rows["shipping_line"][0] == "MAERSK LINE"
+    assert rows["customs_channel"][0] is None
 
 
 def test_optional_empty_cells_are_not_errors() -> None:
