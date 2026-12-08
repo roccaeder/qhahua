@@ -76,9 +76,10 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 ## F0 · Fundaciones (Shared y Sprint 0)
 
 ### SH-01 · Contratos JSON Schema Rails ↔ Python (R-0.4) · M
-- Carpeta `contracts/` con `ingest.schema.json`, `reapply_rules.schema.json` y `export.schema.json` para el `payload` de `pipeline_jobs`.
-- Validación en Ruby antes de encolar y en Python al tomar el trabajo, con los mismos fixtures en `contracts/fixtures/`.
-- **Aceptación:** un payload inválido se rechaza en ambos lados con un error claro; los fixtures válidos pasan en ambos.
+- Carpeta `contracts/` con `ingest.schema.json` (v1) para el `payload` de `pipeline_jobs`. `reapply_rules` y `export` se agregan con sus trabajos (Partes 4 y 5).
+- Python valida al tomar el trabajo (`jsonschema`). Rails no valida en cada envío, porque el payload lo arma su propio código: un test (`assert_matches_contract`) comprueba que cumple el contrato, sin gemas (decisión del 8-dic-2026).
+- Los mismos fixtures de `contracts/fixtures/` en los tests de los dos lados.
+- **Aceptación:** Python rechaza un payload inválido nombrando el campo; los fixtures dan el mismo resultado en los dos lados.
 
 ### SH-02 · Job de Python en el CI (R-0.5) · S
 - Job `pipeline` en `.github/workflows/ci.yml`: `uv sync`, `ruff check`, `ruff format --check`, `mypy src`, `pytest`.
