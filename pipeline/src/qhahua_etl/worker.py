@@ -5,11 +5,17 @@ import os
 import signal
 from collections.abc import Callable, Mapping
 from datetime import timedelta
+from pathlib import Path
 from types import FrameType
+from typing import Protocol
 
 import psycopg
 
+from qhahua_etl.ingestion.batches import PostgresBatchRepository
+from qhahua_etl.ingestion.handler import IngestHandler
 from qhahua_etl.shared.contracts import ContractError, validate
+from qhahua_etl.shared.errors import PermanentError
+from qhahua_etl.shared.file_store import DiskFileStore
 from qhahua_etl.shared.job_queue import Job, JobQueue, PostgresJobQueue
 
 log = logging.getLogger("qhahua_etl.worker")
@@ -24,12 +30,29 @@ MAX_ATTEMPTS = 3
 # Espera antes del 2.º intento; se duplica en cada reintento (30 s, 60 s…).
 RETRY_BASE_DELAY = timedelta(seconds=30)
 
-type Handler = Callable[[Job], None]
 type Validator = Callable[[str, object], list[ContractError]]
 
-# Un kind nuevo = un handler nuevo aquí. El de "ingest" llega con #58: hasta
-# entonces sus trabajos esperan en la cola en vez de fallar.
-HANDLERS: Mapping[str, Handler] = {}
+
+class Handler(Protocol):
+    def run(self, job: Job) -> None:
+        """Hace el trabajo. PermanentError = falla sin reintentar."""
+        ...
+
+    def give_up(self, job: Job, error: str) -> None:
+        """El worker se rindió con este trabajo: deja lo suyo en estado final."""
+        ...
+
+
+type Connection = psycopg.Connection[psycopg.rows.TupleRow]
+
+
+def build_handlers(connection: Connection, storage_root: Path) -> dict[str, Handler]:
+    """Un kind nuevo = un handler nuevo aquí, sin tocar los demás."""
+    return {
+        "ingest": IngestHandler(
+            PostgresBatchRepository(connection), DiskFileStore(storage_root)
+        ),
+    }
 
 
 class StopSignal:
@@ -70,15 +93,24 @@ def process_next(
 
     errors = validator(job.kind, job.payload)
     if errors:
-        # Reintentar no arregla un payload mal armado: falla de inmediato.
+        # Reintentar no arregla un payload mal armado: falla de inmediato. No
+        # se avisa al handler: sin un payload válido no sabría qué cerrar.
         queue.fail(job, _contract_message(errors))
         return True
 
+    handler = handlers[job.kind]
     try:
-        handlers[job.kind](job)
-    except Exception as error:  # Cualquier error del handler se reintenta.
+        handler.run(job)
+    except PermanentError as error:
+        log.warning("Trabajo %s (%s) falló: %s", job.id, job.kind, error)
+        _give_up(queue, handler, job, str(error))
+    except Exception as error:  # Cualquier otro error se reintenta.
         log.exception("Trabajo %s (%s) falló", job.id, job.kind)
-        _retry_or_fail(queue, job, f"{type(error).__name__}: {error}")
+        message = f"{type(error).__name__}: {error}"
+        if job.attempts < MAX_ATTEMPTS:
+            queue.retry_later(job, message, retry_delay(job.attempts))
+        else:
+            _give_up(queue, handler, job, message)
     else:
         queue.complete(job)
     return True
@@ -91,7 +123,7 @@ def drain(queue: JobQueue, handlers: Mapping[str, Handler], stop: StopSignal) ->
 
 
 def run(
-    connection: psycopg.Connection[psycopg.rows.TupleRow],
+    connection: Connection,
     handlers: Mapping[str, Handler],
     stop: StopSignal,
 ) -> None:
@@ -113,17 +145,20 @@ def main() -> None:
     stop = StopSignal()
     stop.install()
 
+    storage_root = Path(os.environ["ETL_STORAGE_ROOT"])
     with psycopg.connect(os.environ["ETL_DATABASE_URL"], autocommit=True) as conn:
-        run(conn, HANDLERS, stop)
+        run(conn, build_handlers(conn, storage_root), stop)
 
     log.info("Worker detenido")
 
 
-def _retry_or_fail(queue: JobQueue, job: Job, message: str) -> None:
-    if job.attempts < MAX_ATTEMPTS:
-        queue.retry_later(job, message, retry_delay(job.attempts))
-    else:
-        queue.fail(job, message)
+def _give_up(queue: JobQueue, handler: Handler, job: Job, message: str) -> None:
+    queue.fail(job, message)
+    try:
+        handler.give_up(job, message)
+    except Exception:
+        # El trabajo ya quedó failed; un error aquí no debe detener el worker.
+        log.exception("Trabajo %s (%s): give_up falló", job.id, job.kind)
 
 
 def _contract_message(errors: list[ContractError]) -> str:
