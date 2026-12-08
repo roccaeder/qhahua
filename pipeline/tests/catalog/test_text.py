@@ -1,6 +1,6 @@
 import pytest
 
-from qhahua_etl.catalog.text import normalize
+from qhahua_etl.catalog.text import normalize, words
 
 
 @pytest.mark.parametrize(
@@ -27,3 +27,15 @@ def test_keeps_punctuation_needed_to_read_numbers() -> None:
 
 def test_blank_text_is_empty() -> None:
     assert normalize(" \x00 \n") == ""
+
+
+def test_words_are_split_by_spaces_and_punctuation() -> None:
+    assert words("termo-acero inox/negro 1.9 lt") == (
+        "termo",
+        "acero",
+        "inox",
+        "negro",
+        "1",
+        "9",
+        "lt",
+    )

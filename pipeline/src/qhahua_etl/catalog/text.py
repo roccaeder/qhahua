@@ -8,6 +8,7 @@ import unicodedata
 _INVISIBLE_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
 _COMBINING_MARK = "Mn"
 _WHITESPACE = re.compile(r"\s+")
+_WORD = re.compile(r"[a-z0-9]+")
 
 
 def normalize(text: str) -> str:
@@ -25,3 +26,8 @@ def normalize(text: str) -> str:
         char for char in decomposed if unicodedata.category(char) != _COMBINING_MARK
     )
     return _WHITESPACE.sub(" ", without_accents.lower()).strip()
+
+
+def words(normalized_text: str) -> tuple[str, ...]:
+    """Las palabras de un texto ya normalizado; la puntuación las separa."""
+    return tuple(_WORD.findall(normalized_text))
