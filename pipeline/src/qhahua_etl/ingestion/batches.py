@@ -5,6 +5,7 @@ estado actual (igual que ImportBatch#transition_to), así nunca se pisa un estad
 más nuevo. Toda consulta filtra por organization_id.
 """
 
+from enum import StrEnum
 from typing import Protocol
 
 import psycopg
@@ -13,10 +14,22 @@ from psycopg.rows import TupleRow
 from qhahua_etl.ingestion.veritrade import ReadSummary
 
 
+class Step(StrEnum):
+    """Pasos del worker que la pantalla de carga muestra (current_step)."""
+
+    CHECK = "check"
+    CLEAN = "clean"
+    CLASSIFY = "classify"
+    LOAD = "load"
+
+
 class BatchRepository(Protocol):
     def start(self, organization_id: int, batch_id: int) -> bool:
-        """Pasa el lote a processing. False si no estaba en cola ni procesándose."""
+        """Pasa el lote a processing, en el paso CHECK. False si no estaba en
+        cola ni procesándose."""
         ...
+
+    def advance(self, organization_id: int, batch_id: int, step: Step) -> None: ...
 
     def complete(
         self, organization_id: int, batch_id: int, summary: ReadSummary
@@ -28,10 +41,17 @@ class BatchRepository(Protocol):
 # processing también vale: en un reintento, el lote quedó así del intento anterior.
 START_SQL = """
 UPDATE import_batches
-   SET status = 'processing', updated_at = now()
+   SET status = 'processing', current_step = 'check', updated_at = now()
  WHERE id = %(batch_id)s AND organization_id = %(organization_id)s
    AND status IN ('queued', 'processing')
 RETURNING id
+"""
+
+ADVANCE_SQL = """
+UPDATE import_batches
+   SET current_step = %(step)s, updated_at = now()
+ WHERE id = %(batch_id)s AND organization_id = %(organization_id)s
+   AND status = 'processing'
 """
 
 COMPLETE_SQL = """
@@ -61,6 +81,12 @@ class PostgresBatchRepository:
             START_SQL, {"organization_id": organization_id, "batch_id": batch_id}
         ).fetchone()
         return row is not None
+
+    def advance(self, organization_id: int, batch_id: int, step: Step) -> None:
+        self._connection.execute(
+            ADVANCE_SQL,
+            {"organization_id": organization_id, "batch_id": batch_id, "step": step},
+        )
 
     def complete(
         self, organization_id: int, batch_id: int, summary: ReadSummary
