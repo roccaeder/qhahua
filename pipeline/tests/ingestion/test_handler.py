@@ -9,7 +9,7 @@ import xlsxwriter
 
 from qhahua_etl.catalog.models import Catalog, Rule
 from qhahua_etl.catalog.repository import CatalogRepository
-from qhahua_etl.ingestion.batches import BatchRepository
+from qhahua_etl.ingestion.batches import BatchRepository, Step
 from qhahua_etl.ingestion.handler import BatchNotQueued, IngestHandler
 from qhahua_etl.ingestion.items import ItemRepository
 from qhahua_etl.ingestion.veritrade import NotAVeritradeFile, ReadSummary
@@ -24,12 +24,16 @@ class FakeBatches:
     def __init__(self, startable: bool = True) -> None:
         self.startable = startable
         self.started: list[tuple[int, int]] = []
+        self.steps: list[Step] = []
         self.completed: list[tuple[int, int, ReadSummary]] = []
         self.failed: list[tuple[int, int]] = []
 
     def start(self, organization_id: int, batch_id: int) -> bool:
         self.started.append((organization_id, batch_id))
         return self.startable
+
+    def advance(self, organization_id: int, batch_id: int, step: Step) -> None:
+        self.steps.append(step)
 
     def complete(
         self, organization_id: int, batch_id: int, summary: ReadSummary
@@ -96,6 +100,7 @@ def test_loads_the_classified_rows_and_completes_the_batch(tmp_path: Path) -> No
     make_handler(batches, {"clave-del-excel": path}, items).run(make_job())
 
     assert batches.started == [(7, 20)]
+    assert batches.steps == [Step.CLEAN, Step.CLASSIFY, Step.LOAD]
     ((organization_id, batch_id, rows),) = items.replaced
     assert (organization_id, batch_id) == (7, 20)
     assert rows["product_family_id"].to_list() == [TERMO_FAMILY]
@@ -129,6 +134,8 @@ def test_a_file_that_is_not_from_veritrade_loads_nothing(tmp_path: Path) -> None
     with pytest.raises(NotAVeritradeFile):
         make_handler(batches, {"clave-del-excel": path}, items).run(make_job())
 
+    # Falla en el control: el lote queda en ese paso.
+    assert batches.steps == []
     assert items.replaced == []
     assert batches.completed == []
 

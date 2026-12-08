@@ -5,19 +5,18 @@ Si se cae entre la carga y el cierre del lote, el reintento vuelve a cargar:
 la carga reemplaza las filas del lote, así que no duplica.
 """
 
-from collections.abc import Callable
-from pathlib import Path
-
 from qhahua_etl.catalog.repository import CatalogRepository
-from qhahua_etl.ingestion.batches import BatchRepository
+from qhahua_etl.ingestion.batches import BatchRepository, Step
 from qhahua_etl.ingestion.enrichment import enrich
 from qhahua_etl.ingestion.items import ItemRepository
-from qhahua_etl.ingestion.veritrade import ReadResult, read_veritrade
+from qhahua_etl.ingestion.veritrade import (
+    ReadResult,
+    read_veritrade_header,
+    read_veritrade_rows,
+)
 from qhahua_etl.shared.errors import PermanentError
 from qhahua_etl.shared.file_store import FileStore
 from qhahua_etl.shared.job_queue import Job
-
-type Reader = Callable[[Path], ReadResult]
 
 
 class BatchNotQueued(PermanentError):
@@ -31,13 +30,11 @@ class IngestHandler:
         files: FileStore,
         catalogs: CatalogRepository,
         items: ItemRepository,
-        reader: Reader = read_veritrade,
     ) -> None:
         self._batches = batches
         self._files = files
         self._catalogs = catalogs
         self._items = items
-        self._reader = reader
 
     def run(self, job: Job) -> None:
         organization_id = job.organization_id
@@ -45,9 +42,14 @@ class IngestHandler:
         if not self._batches.start(organization_id, batch_id):
             raise BatchNotQueued(f"El lote {batch_id} no está en cola")
 
+        # Cada paso queda en el lote para que la pantalla muestre el avance.
         with self._files.local_path(job.payload["file_key"]) as path:
-            result = self._reader(path)
+            header = read_veritrade_header(path)
+            self._batches.advance(organization_id, batch_id, Step.CLEAN)
+            result = ReadResult(header, read_veritrade_rows(path, header))
+        self._batches.advance(organization_id, batch_id, Step.CLASSIFY)
         rows = enrich(result.rows, self._catalogs.load(organization_id))
+        self._batches.advance(organization_id, batch_id, Step.LOAD)
         self._items.replace(organization_id, batch_id, rows)
         self._batches.complete(organization_id, batch_id, result.summary())
 

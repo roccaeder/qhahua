@@ -261,17 +261,25 @@ class ReadResult:
 
 
 def read_veritrade(path: Path) -> ReadResult:
-    reader = fastexcel.read_excel(path)
+    header = read_veritrade_header(path)
+    return ReadResult(header, read_veritrade_rows(path, header))
+
+
+def read_veritrade_header(path: Path) -> Header:
     top_rows = (
-        reader.load_sheet(
-            0, header_row=None, n_rows=HEADER_SEARCH_ROWS, dtypes="string"
-        )
+        fastexcel.read_excel(path)
+        .load_sheet(0, header_row=None, n_rows=HEADER_SEARCH_ROWS, dtypes="string")
         .to_polars()
         .rows()
     )
-    header = read_header(top_rows)
-    sheet = reader.load_sheet(0, header_row=header.columns_row, dtypes="string")
-    return ReadResult(header, type_rows(sheet.to_polars(), header.columns_row))
+    return read_header(top_rows)
+
+
+def read_veritrade_rows(path: Path, header: Header) -> pl.DataFrame:
+    sheet = fastexcel.read_excel(path).load_sheet(
+        0, header_row=header.columns_row, dtypes="string"
+    )
+    return type_rows(sheet.to_polars(), header.columns_row)
 
 
 def type_rows(raw: pl.DataFrame, columns_row: int) -> pl.DataFrame:
