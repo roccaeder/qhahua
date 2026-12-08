@@ -175,9 +175,11 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 - **Aceptación:** tests de Python con una base de prueba y dos empresas; tipado estricto.
 
 ### CA-05 · Estrategias de clasificación en Python · L
-- **Patrón:** Strategy. `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
-- Lo dudoso lleva un motivo de revisión: ambigua, sin categoría o precio atípico. Ninguna fila se descarta.
-- Encadenamiento: la primera estrategia con confianza suficiente gana.
+- **Patrón:** Strategy. `RuleStrategy` → `SimilarityStrategy`, detrás del `Protocol` `ClassificationStrategy`. Cada una devuelve familia, confianza y método, o no responde si no está segura.
+- Reglas: coinciden si todas sus palabras están en la descripción, en cualquier orden y como palabras completas. Similitud: lo mismo, pero con palabras casi iguales (plurales, errores de tipeo) usando `difflib`.
+- Lo dudoso lleva un motivo de revisión: ambigua (con las familias candidatas) o sin categoría. Ninguna fila se descarta.
+- Encadenamiento: la primera estrategia que responde decide.
+- Sin `MlStrategy` declarada: el `Protocol` deja el lugar para agregarla. El precio atípico se marca en IN-05 (decisión del 8-dic-2026).
 - **Aceptación:** tests por estrategia y del encadenamiento; agregar una estrategia no modifica las existentes.
 
 ### CA-06 · Materiales y marcas · S
@@ -222,7 +224,7 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 
 ### IN-05 · Tabla `normalized_import_items` · L
 - Tabla particionada por `period_month` (decisión D5) con todas las columnas del ERD "Dónde queda la información del Excel de Veritrade"; cambio a `structure.sql`.
-- Carga con `COPY` y upsert idempotente; cálculo de `freight_usd`, `insurance_usd` y `landed_unit_usd`; marca de `is_outlier`.
+- Carga con `COPY` y upsert idempotente; cálculo de `freight_usd`, `insurance_usd` y `landed_unit_usd`; marca de `is_outlier` (motivo de revisión "precio atípico", movido desde CA-05).
 - **Aceptación:** recargar el mismo lote no duplica filas; montos en `numeric`; índices para los filtros de Records.
 
 ### IN-06 · Progreso en vivo · M
