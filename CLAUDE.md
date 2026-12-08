@@ -30,7 +30,7 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 | **Shared** | `Money`, `Result`, `EventBus`, `Current`, `OrganizationScoped` | — | — |
 | **Identity** | Login, sesiones, organizaciones, roles | `users`, `sessions`, `organizations`, `memberships` | `Identity.authenticate`, `Identity.start_session`, `Identity.end_session`, `Identity.invite_member`, `Identity.change_role`, `Identity.remove_member` (en `app/services/identity.rb`); `Current.user`, `Current.organization` |
 | **Catalog** | Taxonomía, reglas, exclusiones, importadores, proveedores y alias | tablas de catálogo | `Catalog.taxonomy_for`, `Catalog.add_rule`, `Catalog.merge_suppliers` |
-| **Ingestion** | Carga del Excel de Veritrade hasta dejarlo limpio | `import_batches`, `raw_customs_records`, `pipeline_jobs`, `normalized_import_items` | `Ingestion.register_batch`, evento `ingestion.batch_completed` |
+| **Ingestion** | Carga del Excel de Veritrade hasta dejarlo limpio | `import_batches`, `pipeline_jobs`, `normalized_import_items` | `Ingestion.register_batch`, evento `ingestion.batch_completed` |
 | **Records** | Lista completa con filtros (solo lectura) | — | `Records::Filter`, `Records::SearchQuery` |
 | **Review** | Análisis manual: decisiones auditables y reversibles | `review_items`, `review_decisions` | `Review.decide`, evento `review.decided` |
 | **Exports** | Descargas de Excel asíncronas | `export_requests` | `Exports.request(kind:, filter:)` |
@@ -86,7 +86,7 @@ El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply_rules`, `
 ```ruby
 # Toda fachada o servicio devuelve un Result
 Result.ok(batch)                                   # éxito
-Result.failure(:duplicate_file, sha256: digest)    # falla esperada (código Symbol + detalles)
+Result.failure(:duplicate_file, batch_id: 12)    # falla esperada (código Symbol + detalles)
 result.success? / result.failure? / result.value / result.error / result.details
 # result.value en una falla lanza Result::NoValue
 
@@ -126,7 +126,7 @@ Las suscripciones van **todas** en `config/initializers/event_subscriptions.rb`,
 | Command | `Review::Commands::*` (auditable y reversible) | Acciones sin auditoría ni deshacer |
 | Template Method | `Exports::BaseExport` y subclases | Si solo hay una variante |
 | Strategy | Clasificación (reglas → similitud → ML) en Python; costo puesto por régimen | Si solo hay un algoritmo |
-| Adapter | Formatos de Veritrade en Python | — |
+| Adapter | Formatos de Veritrade en Python | Mientras haya un solo formato |
 | Pipeline | Etapas de ingesta (convertir, normalizar, clasificar, cargar) | — |
 | State Machine | `import_batches.status`, `export_requests.status` | Estados sin transiciones con reglas |
 | Observer / eventos | `EventBus` sobre `ActiveSupport::Notifications`; progreso por Turbo Streams | Llamadas que necesitan respuesta síncrona |

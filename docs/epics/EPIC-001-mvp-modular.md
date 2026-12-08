@@ -40,7 +40,7 @@ Siete módulos: Shared, Identity, Catalog, Ingestion, Records, Review, Exports y
 | D2 | Namespace de `User`, `Session` y `Current` | El diseño los pone en `app/models/identity/` y `app/shared/`; el generador de Rails 8 los crea en la raíz (`User`, `Session`, `Current`). | ✅ **Resuelta (30-nov-2026):** `User`, `Session` y `Current` donde los crea Rails; `Organization` y `Membership` en `Identity::`. | F1 |
 | D3 | Correo (SES) | El diseño usa SES para recuperar contraseña y avisar descargas; la guía inicial decía "sin correo por ahora". | ✅ **Resuelta:** Action Mailer con `letter_opener` en desarrollo; SES al desplegar (TR-04). | F1 |
 | D4 | `citext` para `users.email_address` | El ERD usa `citext`; la extensión no está habilitada. | ✅ **Resuelta:** columna `string`, normalizada en Rails (`strip.downcase`, como el generador) con índice único. Sin `citext`. | F1 |
-| D5 | Particionado de `normalized_import_items` | PK compuesta con `period_month`: implica tabla particionada. | Particionar por mes y pasar a `structure.sql` en la misma historia. | F3 |
+| D5 | Particionado de `normalized_import_items` | PK compuesta con `period_month`: implica tabla particionada. | ✅ **Resuelta (8-dic-2026):** sin particionar por ahora; índice por empresa y mes. Se revisa si el volumen lo pide. | F3 |
 | D6 | Chart.js | Sin Node: cargarlo por importmap. | `bin/importmap pin chart.js`. | F7 |
 | D7 | Roles | owner, admin, analyst y viewer. | ✅ **Resuelta:** owner = todo + borrar la empresa y cambiar dueños; admin = usuarios, catálogo y reglas; analyst = subir Excel, revisar, ver y descargar; viewer = ver y descargar. Se implementa en ID-04. | F1 |
 
@@ -64,8 +64,8 @@ Las historias de Shared se trabajan **justo antes de que alguien las use**, no t
 | --- | --- | --- |
 | 1 | SH-02, SH-04, ID-01 a ID-06, SH-05 | Login, recuperación de contraseña, empresas, roles y gestión de miembros |
 | 2 | F2 Catalog | Taxonomía, atributos de producto, importadores, proveedores, reglas y clasificación |
-| 3 | SH-01, SH-03, F3 Ingestion | Subir el Excel y verlo procesarse |
-| 4 | F4 Records, F6 Exports | Lista completa y descarga |
+| 3 | SH-01, F3 Ingestion, CA-02 | Subir el Excel y verlo procesarse |
+| 4 | SH-03, F4 Records, F6 Exports | Lista completa y descarga |
 | 5 | F5 Review | Cola de revisión |
 | 6 | F7 Analytics, transversales | Gráficos, simulador y despliegue |
 
@@ -199,48 +199,49 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 
 ## F3 · Ingestion (carga del Excel)
 
+Issues de la parte, en orden: IN-02 (#56), IN-01 (#55), SH-01 (#9), IN-03 (#57), IN-04 (#58), IN-05 (#59), IN-06 (#60), IN-07 (#61) y CA-02 (#39). SH-03 (#11) pasó a la Parte 4: en esta parte los montos los calcula Python con `Decimal`.
+
+Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritrade (sin Adapter hasta que aparezca un segundo formato), sin paso a Parquet, sin `raw_customs_records` ni retención de 90 días (el original queda en R2 y los errores van en la fila cargada), sin particionar `normalized_import_items` y sin `ProgressBroadcastJob`.
+
 ### IN-01 · Subida directa a R2 · M
-- Active Storage con servicio R2 (`local` en desarrollo); direct upload desde Stimulus (`upload`) de hasta 200 MB sin pasar por Rails.
+- Active Storage con servicio R2 (`local` en desarrollo); direct upload desde Stimulus (`upload`) de hasta **200 MB** sin pasar por Rails (decisión del 8-dic-2026).
 - Credenciales en `credentials`; CORS del bucket para el dominio.
+- Se trabaja después de IN-02: la subida crea el lote con `Ingestion.register_batch`.
 - **Aceptación:** un archivo de 200 MB sube sin saturar Puma; tipo y tamaño validados.
 
 ### IN-02 · Lote de importación y máquina de estados · M
-- **Patrones:** Facade + State Machine. `Ingestion.register_batch(org:, user:, blob:)` crea `import_batches` en `pending`.
-- Transiciones `pending → queued → processing → completed | failed`, cada una validada.
-- Huella `file_sha256`: el mismo archivo no se procesa dos veces.
+- **Patrones:** Facade + State Machine. `Ingestion.register_batch(organization:, user:, blob:)` crea `import_batches` en `pending`.
+- Transiciones `pending → queued → processing → completed | failed` y `failed → queued`, cada una validada con un UPDATE condicionado al estado actual (Rails y Python tocan el mismo lote).
+- `file_checksum`: el MD5 que Active Storage calcula en el navegador. El mismo archivo no se carga dos veces en una empresa (sin sha256: obligaría a descargar de nuevo el archivo).
 - **Aceptación:** una transición inválida devuelve `Result.failure`; un archivo duplicado se rechaza con un mensaje claro.
 
 ### IN-03 · Cola `pipeline_jobs` y despacho · M
-- Tabla `pipeline_jobs` (`kind`, `status`, `payload`, intentos, error); `Ingestion::DispatchJob` inserta el trabajo y hace `NOTIFY`.
+- Tabla `pipeline_jobs` (`kind`, `status`, `payload`, intentos, error); `Ingestion::DispatchJob` valida el payload con el contrato `ingest` (SH-01), inserta el trabajo y hace `NOTIFY`.
 - Worker Python: `LISTEN`, toma trabajos con `FOR UPDATE SKIP LOCKED`, despacha por `kind`, reintenta con backoff y marca `failed` con el error.
 - Al arrancar, procesa los trabajos pendientes (un `NOTIFY` perdido no deja trabajo colgado).
 - **Aceptación:** dos workers no toman el mismo trabajo; un worker que se reinicia recupera lo pendiente.
 
-### IN-04 · Adapter de Veritrade y etapas del pipeline · L
-- **Patrones:** Adapter + Pipeline. Adapter por formato de Veritrade (cabecera con periodo y registros declarados; 30 columnas).
-- Etapas independientes y probables por separado: convertir (Excel → Parquet en R2), normalizar, clasificar (CA-05), cargar. Ninguna fila se descarta.
-- Cada fila original va a `raw_customs_records` (con `validation_errors`).
-- **Aceptación:** un Excel real de ejemplo produce `rows_read`, `rows_loaded` y `rows_rejected` correctos; las filas inválidas quedan con su error.
+### IN-04 · Leer el Excel de Veritrade · L
+- Un lector del formato Veritrade (cabecera con periodo y registros declarados; unas 30 columnas), con `fastexcel` y Polars. Etapas puras y probables por separado: leer, validar y tipar.
+- Ninguna fila se descarta: las inválidas siguen con sus errores (fila, columna y motivo).
+- Se guarda la diferencia entre registros declarados y filas leídas.
+- **Aceptación:** un Excel de prueba inventado, con la estructura real, da `rows_read` y errores correctos.
 
-### IN-05 · Tabla `normalized_import_items` · L
-- Tabla particionada por `period_month` (decisión D5) con todas las columnas del ERD "Dónde queda la información del Excel de Veritrade"; cambio a `structure.sql`.
-- Carga con `COPY` y upsert idempotente; cálculo de `freight_usd`, `insurance_usd` y `landed_unit_usd`; marca de `is_outlier` (motivo de revisión "precio atípico", movido desde CA-05).
-- **Aceptación:** recargar el mismo lote no duplica filas; montos en `numeric`; índices para los filtros de Records.
+### IN-05 · Cargar `normalized_import_items` · L
+- Tabla con `organization_id`, `import_batch_id`, `period_month`, las columnas del Excel, los atributos (CA-07), la clasificación (CA-05) y los errores de la fila. Índice por empresa y mes; sin particionar.
+- Carga con `COPY` en una transacción que primero borra las filas del lote; cálculo de `freight_usd`, `insurance_usd` y `landed_unit_usd`; marca de `is_outlier` (motivo de revisión "precio atípico", movido desde CA-05).
+- Publica `ingestion.batch_completed` (antes IN-08). Los `review_items` los crea Review (Parte 5) al escuchar el evento.
+- **Aceptación:** recargar el mismo lote no duplica filas; montos en `numeric`; toda fila queda clasificada o con su motivo de revisión.
 
-### IN-06 · Progreso en vivo · M
-- **Patrón:** Observer. `ProgressBroadcastJob` lee `progress` cada 2 s y emite un Turbo Stream con la barra (controlador Stimulus `progress`).
+### IN-06 · Progreso en vivo e historial · M
+- La pantalla del lote recarga su Turbo Frame cada 2 s (Stimulus `progress`) solo mientras se procesa; el worker actualiza el avance.
 - Aviso cuando la cabecera declara más registros que los que trae la hoja, con botón **Confirmar** que queda registrado (decisión del 7-dic-2026).
 - **Historial de cargas** por mes: filas, % clasificado solo y estado.
 - **Aceptación:** la barra avanza sin recargar; al terminar muestra el resumen de la carga.
 
 ### IN-07 · Errores por fila y reintento · M
-- Pantalla con errores por fila (paginada por cursor) y botón para reintentar un lote `failed`.
+- Pantalla con errores por fila (paginada por cursor) y botón para reintentar un lote `failed` (`failed → queued`).
 - **Aceptación:** reintentar no duplica datos; los errores muestran fila, columna y motivo.
-
-### IN-08 · Evento `ingestion.batch_completed` y retención · S
-- Publicar el evento al completar; ítems de baja confianza → `review_items`.
-- Retención de `raw_customs_records` por 90 días (job recurrente); el original queda en R2.
-- **Aceptación:** los suscriptores de Review y Analytics reciben el evento; el job de retención borra solo lo vencido.
 
 ---
 
