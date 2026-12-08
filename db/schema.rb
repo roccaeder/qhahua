@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -83,6 +83,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000001) do
     t.string "file_checksum", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "period_from"
+    t.date "period_to"
+    t.integer "declared_rows"
+    t.integer "rows_read"
+    t.integer "rows_with_errors"
     t.index ["organization_id", "file_checksum"], name: "index_import_batches_on_organization_id_and_file_checksum", unique: true
     t.index ["uploaded_by_id"], name: "index_import_batches_on_uploaded_by_id"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "import_batches_status_valid"
