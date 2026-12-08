@@ -1,0 +1,33 @@
+<%# Archivo, barra y pasos de un lote. Mientras se procesa, Stimulus progress
+    pide este bloque de nuevo cada 2 s (acción progress). %>
+<% progress = Ingestion::BatchProgress.new(batch, stats) %>
+<div id="<%= dom_id(batch, :progress) %>"
+     data-controller="progress"
+     data-progress-url-value="<%= progress_import_batch_path(Current.organization, batch) %>"
+     data-progress-active-value="<%= batch.in_progress? %>">
+  <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <%= link_to batch.file.filename, import_batch_path(Current.organization, batch), class: "font-semibold break-words hover:underline" %>
+      <span class="note"><%= [ batch_period(batch), t(".uploaded", date: l(batch.created_at, format: :short)) ].compact.join(" · ") %></span>
+    </div>
+    <%= batch_status_pill(batch, stats) %>
+  </div>
+
+  <div class="bar mt-2.5" role="progressbar" aria-label="<%= t(".bar") %>"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= progress.percent %>">
+    <i style="width: <%= progress.percent %>%"></i>
+  </div>
+
+  <ol class="steps">
+    <% progress.steps.each_with_index do |step, index| %>
+      <li class="step-<%= step.state %>">
+        <span class="step-dot" aria-hidden="true"><%= { done: "✓", warn: "!", fail: "✕" }.fetch(step.state, index + 1) %></span>
+        <div>
+          <div class="step-title"><%= step.title %> <span class="sr-only">(<%= t("ingestion.progress.states_sr.#{step.state}") %>)</span></div>
+          <div class="note"><%= step.detail %></div>
+        </div>
+        <span class="step-metric"><%= step.metric %></span>
+      </li>
+    <% end %>
+  </ol>
+</div>

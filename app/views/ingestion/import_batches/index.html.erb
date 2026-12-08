@@ -1,31 +1,50 @@
-<% max_size = number_to_human_size(Ingestion::FileRules::MAX_BYTES) %>
-<%= render "shared/page_header", title: t(".title"), subtitle: t(".subtitle", max_size: max_size) %>
+<% content_for :wide, true %>
+<%= render "shared/page_header", title: t(".title"), subtitle: t(".subtitle") %>
 
-<% if allowed_to?(Ingestion::ImportBatch.new, :create?) %>
-  <%= form_with url: import_batches_path(Current.organization), class: "card max-w-lg space-y-4",
-        data: {
-          controller: "upload", action: "submit->upload#upload",
-          upload_url_value: direct_uploads_path(Current.organization),
-          upload_max_bytes_value: Ingestion::FileRules::MAX_BYTES,
-          upload_extension_value: Ingestion::FileRules::EXTENSION,
-          upload_wrong_type_value: t("ingestion.errors.invalid_file_type", extension: Ingestion::FileRules::EXTENSION),
-          upload_too_large_value: t("ingestion.errors.file_too_large", max_size: max_size),
-          upload_failed_value: t("ingestion.errors.upload_failed")
-        } do |form| %>
-    <div>
-      <label for="import_file" class="mb-1 block font-medium"><%= t(".file") %></label>
-      <%# Sin name: el archivo va directo a R2 y no viaja con el formulario. %>
-      <input type="file" id="import_file" accept="<%= Ingestion::FileRules::EXTENSION %>" required class="field"
-             aria-describedby="import_file_hint" data-upload-target="input" data-action="change->upload#reset">
-      <p id="import_file_hint" class="mt-1 text-sm text-muted"><%= t(".hint", max_size: max_size) %></p>
+<%# 14 px, como el demo. %>
+<div class="split text-sm">
+  <div class="card self-start">
+    <% if allowed_to?(Ingestion::ImportBatch.new, :create?) %>
+      <%= render "upload_form" %>
+    <% else %>
+      <p class="note"><%= t(".read_only") %></p>
+    <% end %>
+
+    <% if @latest %>
+      <%= render "progress", batch: @latest, stats: @stats[@latest.id] %>
+    <% else %>
+      <p class="note mt-3.5"><%= t(".empty") %></p>
+    <% end %>
+  </div>
+
+  <div class="grid content-start gap-4">
+    <%= render "result", batch: @latest, stats: @stats[@latest.id] if @latest %>
+
+    <div class="card">
+      <h2 class="card-title"><%= t(".history") %></h2>
+      <div class="mt-2.5 overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col"><%= t(".period") %></th>
+              <th scope="col" class="num"><%= t(".rows") %></th>
+              <th scope="col" class="num"><%= t(".auto") %></th>
+              <th scope="col"><%= t(".status") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @history.records.each do |batch| %>
+              <%= render "history_row", batch: batch, stats: @stats[batch.id] %>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @history.records.empty? %>
+        <p class="note mt-2"><%= t(".no_history") %></p>
+      <% end %>
+      <% if @history.next_cursor %>
+        <%= link_to t(".older"), import_batches_path(Current.organization, after: @history.next_cursor), class: "link mt-2 inline-block text-sm" %>
+      <% end %>
     </div>
-
-    <%= form.hidden_field :signed_blob_id, data: { upload_target: "signedId" } %>
-    <progress class="w-full" max="100" value="0" hidden aria-label="<%= t(".progress") %>" data-upload-target="progress"></progress>
-    <p class="alert alert-bad" role="alert" hidden data-upload-target="error"></p>
-
-    <%= form.submit t(".submit"), class: "btn btn-primary", data: { upload_target: "submit" } %>
-  <% end %>
-<% else %>
-  <p class="text-muted"><%= t(".read_only") %></p>
-<% end %>
+  </div>
+</div>

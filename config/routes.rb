@@ -28,7 +28,11 @@ Rails.application.routes.draw do
   end
 
   scope "/o/:slug", module: :ingestion do
-    resources :import_batches, only: %i[ index create show ]
+    resources :import_batches, only: %i[ index create show ] do
+      # Avance en vivo (Turbo Stream) mientras el worker procesa el lote.
+      get :progress, on: :member
+      resource :header_confirmation, only: :create
+    end
     # Firma la subida directa a R2 (ver Ingestion::DirectUploadsController).
     resources :direct_uploads, only: :create
   end

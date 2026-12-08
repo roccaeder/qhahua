@@ -1,0 +1,5 @@
+<%# Un solo pedido actualiza los pasos, el resultado y la fila del historial. %>
+<% stats = @stats[@batch.id] %>
+<%= turbo_stream.replace dom_id(@batch, :progress), partial: "progress", locals: { batch: @batch, stats: stats } %>
+<%= turbo_stream.replace dom_id(@batch, :result), partial: "result", locals: { batch: @batch, stats: stats } %>
+<%= turbo_stream.replace dom_id(@batch, :history), partial: "history_row", locals: { batch: @batch, stats: stats } %>

@@ -4,6 +4,8 @@ class ImportBatchPolicy < ApplicationPolicy
   def index? = member_at_least?(:viewer)
   def show? = index? && same_organization?
   def create? = member_at_least?(:analyst) && same_organization?
+  # Confirmar que la cabecera no cuadra con la hoja: quien puede subir.
+  def confirm_header? = create?
 
   private
     def same_organization?

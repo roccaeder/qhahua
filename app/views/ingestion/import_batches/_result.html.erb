@@ -1,0 +1,50 @@
+<%# Aviso de cabecera y KPIs de un lote. Se reemplaza junto con _progress. %>
+<div id="<%= dom_id(batch, :result) %>" class="grid gap-4">
+  <% if batch.header_mismatch? %>
+    <% if batch.header_warning_confirmed? %>
+      <div class="callout callout-good">
+        <span class="callout-icon" aria-hidden="true">✓</span>
+        <div>
+          <b><%= t(".confirmed", user: batch.header_warning_confirmed_by.email_address) %></b>
+          <div class="note"><%= l(batch.header_warning_confirmed_at, format: :long) %></div>
+        </div>
+      </div>
+    <% else %>
+      <div class="callout callout-warn" role="status">
+        <span class="callout-icon" aria-hidden="true">!</span>
+        <div class="min-w-0 flex-1">
+          <b><%= t(".mismatch", declared: number_with_delimiter(batch.declared_rows), read: number_with_delimiter(batch.rows_read)) %></b>
+          <div class="note"><%= t(".mismatch_hint") %></div>
+        </div>
+        <% if allowed_to?(batch, :confirm_header?) %>
+          <%= button_to t(".confirm"), import_batch_header_confirmation_path(Current.organization, batch), class: "btn btn-secondary" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="card">
+    <h2 class="card-title"><%= t(".title") %></h2>
+    <% finished = batch.status == "completed" %>
+    <div class="kpis mt-2.5">
+      <div class="kpi">
+        <div class="kpi-label"><%= t(".rows_read") %></div>
+        <div class="kpi-value"><%= finished ? number_with_delimiter(batch.rows_read) : "–" %></div>
+        <div class="note"><%= t(".declared", rows: number_with_delimiter(batch.declared_rows)) if finished %></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label"><%= t(".auto") %></div>
+        <div class="kpi-value"><%= finished ? share_percent(stats.auto_share) : "–" %></div>
+        <div class="note"><%= t(".auto_rows", count: stats.auto_rows, rows: number_with_delimiter(stats.auto_rows)) if finished %></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label"><%= t(".to_review") %></div>
+        <div class="kpi-value"><%= finished ? number_with_delimiter(stats.review_rows) : "–" %></div>
+        <div class="note"><%= t(".review_fob", amount: compact_usd(stats.review_fob)) if finished %></div>
+      </div>
+    </div>
+    <% unless finished %>
+      <p class="note mt-2.5"><%= t(batch.status == "failed" ? ".failed" : ".pending") %></p>
+    <% end %>
+  </div>
+</div>
