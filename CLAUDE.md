@@ -135,7 +135,7 @@ Las suscripciones van **todas** en `config/initializers/event_subscriptions.rb`,
 | Presenter | Formato de montos y fechas en vistas | — |
 | Policy Object | Autorización por recurso (`ImportBatchPolicy#create?`) | — |
 | Builder | `Analytics::ChartBuilder` (JSON para Chart.js) | — |
-| Repository | Python lee reglas y alias sin conocer Active Record | En Rails: usa Active Record |
+| Repository | Python lee el catálogo (reglas, materiales, marcas) sin conocer Active Record | En Rails: usa Active Record |
 | Value Object | `Money` (BigDecimal, redondeo HALF_UP) | — |
 
 **Regla anti-sobreingeniería:** usa un patrón solo cuando resuelve una variación o un requisito real que ya existe. Si dudas, empieza simple y refactoriza cuando aparezca la segunda variante.
