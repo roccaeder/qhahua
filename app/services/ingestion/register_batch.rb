@@ -1,9 +1,13 @@
 module Ingestion
-  # Crea el lote de un Excel subido. Si la empresa ya cargó ese mismo archivo,
-  # falla con :duplicate_file y dice cuándo se subió: para volver a procesarlo
-  # se reintenta el lote existente.
+  # Crea el lote de un Excel subido. Si el archivo no cumple FileRules, falla
+  # con su motivo. Si la empresa ya cargó ese mismo archivo, falla con
+  # :duplicate_file y dice cuándo se subió: para volver a procesarlo se
+  # reintenta el lote existente.
   class RegisterBatch
     def call(user:, blob:)
+      rules = FileRules.check(filename: blob.filename.to_s, byte_size: blob.byte_size)
+      return rules if rules.failure?
+
       duplicate_of(blob) || create(user, blob)
     end
 
