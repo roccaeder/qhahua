@@ -234,6 +234,12 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 - Tabla con `organization_id`, `import_batch_id`, `period_month`, las columnas del Excel, los atributos (CA-07), la clasificación (CA-05) y los errores de la fila. Índice por empresa y mes; sin particionar.
 - Carga con `COPY` en una transacción que primero borra las filas del lote; cálculo de `freight_usd`, `insurance_usd` y `landed_unit_usd`; marca de `is_outlier` (motivo de revisión "precio atípico", movido desde CA-05).
 - Publica `ingestion.batch_completed` (antes IN-08). Los `review_items` los crea Review (Parte 5) al escuchar el evento.
+- **Hecho (#59):** el worker completa cada fila y la carga con `COPY` (borra antes las del lote, en una transacción).
+  - **Costo puesto:** `landed_unit_usd = (CIF + Ad Valorem + ISC + Derechos Espec. + Sobretasa + AntiDumping) / Qty 1`, sin IGV ni IPM, que se recuperan como crédito fiscal. Coincide con la columna `U$ (CIF + Imp) Und 1` de Veritrade en 3.750 de 3.750 filas de un Excel real.
+  - **Flete y seguro:** se copian del Excel.
+  - **Precio atípico:** el FOB unitario se compara con la mediana de su familia y unidad dentro del lote; es atípico si está más de 3 veces por encima o por debajo, en grupos de 5 filas o más.
+  - **Sin contador de clasificadas en el lote:** el porcentaje se cuenta desde la tabla.
+  - **Evento movido a la Parte 5 (decisión del 9-dic-2026):** el worker de Python no puede publicar en el `EventBus` de Rails y todavía nadie escucha el evento. Se decide cómo avisar cuando Review lo necesite (RV-01).
 - **Aceptación:** recargar el mismo lote no duplica filas; montos en `numeric`; toda fila queda clasificada o con su motivo de revisión.
 
 ### IN-06 · Progreso en vivo e historial · M
@@ -270,6 +276,7 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 - Lista ordenada por **valor FOB** (decisión del 7-dic-2026): primero lo que más pesa en el análisis. Cada ítem con el texto original y 3 sugerencias.
 - **Aplicar a descripciones similares** y **crear una categoría desde la revisión** (ninguna fila se descarta: un producto nuevo recibe su categoría).
 - Atajos de teclado (Stimulus `review_shortcuts`).
+- Incluye avisar que un lote terminó (`ingestion.batch_completed`, movido desde IN-05): el lote lo cierra el worker de Python, que no puede publicar en el `EventBus` de Rails. Por ejemplo, Rails puede escuchar un `NOTIFY` de Postgres, o Review puede crear sus ítems al consultarlos.
 - **Aceptación:** se puede revisar un ítem completo solo con el teclado.
 
 ### RV-02 · Comandos de decisión · L

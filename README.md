@@ -158,7 +158,15 @@ Código en [`pipeline/src/qhahua_etl/worker.py`](pipeline/src/qhahua_etl/worker.
 3. Valida el `payload` contra su contrato en [`contracts/`](contracts/README.md). Si no cumple, el trabajo queda `failed` sin reintentos.
 4. Si el handler falla, reintenta hasta `MAX_ATTEMPTS` (3) con espera creciente (30 s, 60 s); después, `failed` con el error en `last_error`. Un `PermanentError` (por ejemplo, un archivo que no es de Veritrade) falla de inmediato, sin reintentos.
 
-Solo toma los `kind` que tienen handler en `build_handlers`. Hoy existe `ingest`: lee el Excel del lote (desde `storage/` en desarrollo), guarda en el lote el periodo, los registros declarados, las filas leídas y cuántas tienen errores, y lo deja `completed`. Si el worker se rinde, el lote queda `failed`. Guardar las filas llega con #59.
+Solo toma los `kind` que tienen handler en `build_handlers`. Hoy existe `ingest`:
+
+1. Lee el Excel del lote, desde `storage/` en desarrollo.
+2. Clasifica cada fila con el catálogo de la empresa y lee sus atributos.
+3. Calcula el costo puesto unitario y marca los precios atípicos.
+4. Carga las filas en `normalized_import_items`, reemplazando las del lote.
+5. Deja el lote `completed`, con el periodo, los registros declarados, las filas leídas y cuántas tienen errores.
+
+Si el worker se rinde, el lote queda `failed`.
 
 ### Correrlo solo
 
@@ -178,6 +186,12 @@ bin/rails runner "pp Ingestion::PipelineJob.unscoped.order(:id).last(5).map { |j
 
 ```bash
 bin/rails runner "pp Ingestion::ImportBatch.unscoped.order(:id).last(5).map { |b| b.slice(:id, :status, :period_from, :period_to, :declared_rows, :rows_read, :rows_with_errors) }"
+```
+
+### Ver las filas cargadas de un lote
+
+```bash
+bin/rails runner "pp Ingestion::NormalizedImportItem.unscoped.where(import_batch_id: Ingestion::ImportBatch.unscoped.maximum(:id)).group(:review_reason).count"
 ```
 
 ### Cómo se detiene

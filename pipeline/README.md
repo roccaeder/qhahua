@@ -30,7 +30,15 @@ Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/r
 
 - `worker.py`: toma trabajos de `pipeline_jobs` y los despacha por `kind` (`build_handlers`), con reintentos y espera creciente. Cada handler cumple el `Protocol` `Handler` (`run` y `give_up`); un `PermanentError` falla sin reintentos.
 - `ingestion/veritrade.py`: lector del Excel de Veritrade en tres etapas puras: `read_header` (periodo, registros declarados y dónde empieza la tabla), la hoja leída como texto y `type_rows` (columnas tipadas según `COLUMNS`, montos en `Decimal`, y una lista `errors` con columna y motivo por fila). Ninguna fila se descarta.
-- `ingestion/handler.py`: `IngestHandler`, el handler de `ingest`: pasa el lote a `processing`, lee el archivo y guarda el resumen con `PostgresBatchRepository` (`ingestion/batches.py`, UPDATE condicionados al estado y filtrados por `organization_id`).
+- `ingestion/enrichment.py`: `enrich` completa cada fila con funciones puras.
+  - Atributos y clasificación: cada descripción distinta se procesa una vez.
+  - `period_month` y `landed_unit_usd`: las divisiones se hacen con `Decimal` y HALF_UP.
+  - `is_outlier`: precio atípico respecto de la mediana de su familia y unidad.
+- `ingestion/items.py`: `PostgresItemRepository`, detrás del `Protocol` `ItemRepository`. Reemplaza las filas del lote en `normalized_import_items` con `DELETE` + `COPY` en una transacción, así que recargar no duplica.
+- `ingestion/handler.py`: `IngestHandler`, el handler de `ingest`.
+  - Pasa el lote a `processing`, lee el archivo y lo enriquece con el catálogo de la empresa.
+  - Carga las filas y cierra el lote con su resumen.
+  - El lote lo actualiza `PostgresBatchRepository` (`ingestion/batches.py`), con UPDATE condicionados al estado y filtrados por `organization_id`.
 - `shared/file_store.py`: `DiskFileStore`, detrás del `Protocol` `FileStore`, encuentra un archivo de Active Storage por su clave. R2 se agrega con el despliegue.
 - `shared/job_queue.py`: `PostgresJobQueue`, detrás del `Protocol` `JobQueue`: toma con `FOR UPDATE SKIP LOCKED`, completa, reprograma o marca `failed`.
 - `shared/contracts.py`: `validate(kind, payload)` revisa el `payload` de un trabajo contra su contrato en `contracts/` (raíz del repo) y devuelve los campos que fallan.
