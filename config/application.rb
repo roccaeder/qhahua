@@ -14,7 +14,8 @@ module Qhahua
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    # rubocop: los cops propios solo los carga RuboCop (no hay rubocop en producción).
+    config.autoload_lib(ignore: %w[assets tasks rubocop])
 
     # app/shared (Result, EventBus, Money…) se carga una sola vez y no se recarga en
     # desarrollo: así se puede usar desde los initializers (event_subscriptions.rb) y
