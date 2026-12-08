@@ -13,3 +13,7 @@
     <%= link_to t(".back"), import_batches_path(Current.organization), class: "link" %>
   </div>
 </div>
+
+<% if @row_errors.records.any? %>
+  <%= render "row_errors", batch: @batch, page: @row_errors %>
+<% end %>

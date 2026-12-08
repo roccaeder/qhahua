@@ -43,8 +43,13 @@
         <div class="note"><%= t(".review_fob", amount: compact_usd(stats.review_fob)) if finished %></div>
       </div>
     </div>
-    <% unless finished %>
-      <p class="note mt-2.5"><%= t(batch.status == "failed" ? ".failed" : ".pending") %></p>
+    <% if batch.status == "failed" %>
+      <p class="note mt-2.5"><%= t(".failed") %></p>
+      <% if (reason = batch.failure_reason) %>
+        <p class="alert alert-bad mt-2.5 mb-0 break-words"><%= t(".failure_reason", reason: reason) %></p>
+      <% end %>
+    <% elsif !finished %>
+      <p class="note mt-2.5"><%= t(".pending") %></p>
     <% end %>
   </div>
 </div>

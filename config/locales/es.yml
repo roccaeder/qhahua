@@ -252,6 +252,8 @@ es:
       upload_failed: "No se pudo subir el archivo. Revisa tu conexión y vuelve a intentarlo."
       nothing_to_confirm: "La cabecera de este archivo cuadra con la hoja: no hay nada que confirmar."
       already_confirmed: "Este aviso ya estaba confirmado."
+      not_failed: "Solo se puede procesar de nuevo una carga que falló."
+      invalid_transition: "La carga cambió de estado mientras tanto. Recarga la página."
     progress:
       steps:
         upload:
@@ -317,6 +319,7 @@ es:
       progress:
         uploaded: "subido el %{date}"
         bar: "Avance del procesamiento"
+        retry: "Procesar de nuevo"
       result:
         title: "Resultado de la carga"
         rows_read: "Filas leídas"
@@ -329,6 +332,7 @@ es:
         review_fob: "%{amount} FOB"
         pending: "Los números aparecen cuando el archivo termina de procesarse."
         failed: "La carga falló antes de terminar."
+        failure_reason: "Motivo: %{reason}"
         mismatch: "La cabecera del archivo dice %{declared} registros, pero la hoja trae %{read}."
         mismatch_hint: "La carga queda marcada como incompleta hasta que alguien confirme si el archivo se recortó a propósito."
         confirm: "Confirmar"
@@ -338,9 +342,20 @@ es:
       show:
         subtitle: "Subido por %{user} el %{date}."
         back: "Volver a carga de archivos"
+      row_errors:
+        title: "Filas con errores"
+        hint: "Estas filas se guardaron igual. Aquí ves qué dato revisar en el Excel."
+        excel_row: "Fila del Excel"
+        column: "Columna"
+        reason: "Motivo"
+        description: "Descripción comercial"
+        more: "Ver más filas"
     header_confirmations:
       create:
         confirmed: "Quedó registrado que revisaste la diferencia de la cabecera."
+    retries:
+      create:
+        queued: "La carga volvió a la cola para procesarse."
 
   authorization:
     forbidden:

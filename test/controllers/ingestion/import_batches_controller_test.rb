@@ -104,6 +104,54 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(batches.first, :history)}"
   end
 
+  test "the batch page lists the rows with errors and the step links to them" do
+    sign_in_as users(:one)
+    batch = completed_batch(declared: 2, read: 2)
+    Current.set(organization: identity_organizations(:acme)) do
+      batch.update!(rows_with_errors: 1)
+      Ingestion::NormalizedImportItem.create!(import_batch: batch, excel_row: 12, commercial_description: "TERMO ACERO 500ML",
+        row_errors: [ { column: "FOB", message: "no es un número" }, { column: "Fecha", message: "fecha inválida" } ])
+    end
+
+    get import_batch_path("acme", batch)
+
+    assert_select ".step-metric a[href$='#row_errors']", I18n.t("ingestion.progress.metrics.errors", count: 1, rows: "1")
+    assert_select "#row_errors tbody tr", 1
+    assert_select "#row_errors tbody td", /12/
+    assert_select "#row_errors tbody td div", "FOB"
+    assert_select "#row_errors tbody td div", "fecha inválida"
+  end
+
+  test "a batch without row errors has no errors card" do
+    sign_in_as users(:one)
+    batch = completed_batch(declared: 1, read: 1)
+
+    get import_batch_path("acme", batch)
+
+    assert_select "#row_errors", count: 0
+  end
+
+  test "a failed batch shows why it failed and the retry button" do
+    sign_in_as users(:one)
+    batch = failed_batch(error: "NotAVeritradeFile: no tiene la cabecera de Veritrade")
+
+    get import_batch_path("acme", batch)
+
+    assert_select ".alert-bad", /no tiene la cabecera de Veritrade/
+    assert_select "form[action='#{import_batch_retry_path("acme", batch)}'] button", I18n.t("ingestion.import_batches.progress.retry")
+  end
+
+  test "a viewer sees why it failed but not the retry button" do
+    batch = failed_batch(error: "NotAVeritradeFile: no tiene la cabecera de Veritrade")
+    join_acme(:viewer)
+    sign_in_as users(:two)
+
+    get import_batch_path("acme", batch)
+
+    assert_select ".alert-bad", /no tiene la cabecera de Veritrade/
+    assert_select "form[action='#{import_batch_retry_path("acme", batch)}']", count: 0
+  end
+
   test "create rejects the same file twice with the date of the first upload" do
     sign_in_as users(:one)
     post import_batches_path("acme"), params: { signed_blob_id: upload("octubre.xlsx").signed_id }
@@ -167,6 +215,16 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
           status: "completed", period_from: Date.new(2026, 10, 1), period_to: Date.new(2026, 10, 31),
           declared_rows: declared, rows_read: read, rows_with_errors: 0)
         read.times { |n| Ingestion::NormalizedImportItem.create!(import_batch: batch, excel_row: n + 7, fob_usd: 10) }
+        batch
+      end
+    end
+
+    def failed_batch(error:)
+      Current.set(organization: identity_organizations(:acme)) do
+        batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "fallido==",
+          file: upload("fallido.xlsx", "fallido"), status: "failed", current_step: "check")
+        Ingestion::PipelineJob.create!(kind: "ingest", status: "failed", last_error: error,
+          payload: Ingestion::EnqueueBatch.payload_for(batch))
         batch
       end
     end

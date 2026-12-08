@@ -1,0 +1,33 @@
+<%# Filas que llegaron con errores. Se guardaron igual: aquí se ve qué dato
+    corregir en el Excel. Una fila con varios errores se lista junta. %>
+<section id="row_errors" class="card mt-4 text-sm" aria-labelledby="row_errors_title">
+  <h2 class="card-title" id="row_errors_title"><%= t(".title") %></h2>
+  <p class="note"><%= t(".hint") %></p>
+
+  <div class="mt-2.5 overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col" class="num"><%= t(".excel_row") %></th>
+          <th scope="col"><%= t(".column") %></th>
+          <th scope="col"><%= t(".reason") %></th>
+          <th scope="col"><%= t(".description") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% page.records.each do |item| %>
+          <tr>
+            <td class="num align-top"><%= item.excel_row %></td>
+            <td class="align-top"><% item.row_errors.each do |error| %><div><%= error["column"] %></div><% end %></td>
+            <td class="align-top"><% item.row_errors.each do |error| %><div><%= error["message"] %></div><% end %></td>
+            <td class="align-top note" title="<%= item.commercial_description %>"><%= truncate(item.commercial_description, length: 60) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if page.next_cursor %>
+    <%= link_to t(".more"), import_batch_path(Current.organization, batch, after: page.next_cursor, anchor: "row_errors"), class: "link mt-2 inline-block" %>
+  <% end %>
+</section>

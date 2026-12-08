@@ -32,6 +32,7 @@ Rails.application.routes.draw do
       # Avance en vivo (Turbo Stream) mientras el worker procesa el lote.
       get :progress, on: :member
       resource :header_confirmation, only: :create
+      resource :retry, only: :create
     end
     # Firma la subida directa a R2 (ver Ingestion::DirectUploadsController).
     resources :direct_uploads, only: :create
