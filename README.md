@@ -34,7 +34,7 @@ El plan completo está en `ARCHITECTURE_MVP.md`. Este README cubre cómo levanta
 | Python | 3.14 | Fijada en `pipeline/.python-version`; la instala `uv` |
 | uv | 0.13+ | Gestor de Python y dependencias del pipeline |
 | Tests Rails | Minitest | Carpeta `test/` |
-| Tests Python | pytest | Carpeta `pipeline/tests/` (aún no existe) |
+| Tests Python | pytest | Carpeta `pipeline/tests/`; usan la base `qhahua_test` |
 
 **Extensiones de Postgres** (migración `EnableExtensions`):
 
@@ -207,7 +207,7 @@ bin/ci                   # todo lo anterior + auditorías, igual que el CI
 ### Python (desde `pipeline/`)
 
 ```bash
-uv run pytest            # tests (aún no hay; pytest sale con código 5 si no encuentra ninguno)
+uv run pytest            # tests; necesitan la base qhahua_test (bin/rails db:test:prepare)
 uv run ruff check .      # lint
 uv run ruff format .     # formato
 uv run mypy              # tipos (estricto, src y tests)

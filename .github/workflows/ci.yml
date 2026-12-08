@@ -71,9 +71,35 @@ jobs:
       run:
         working-directory: pipeline
 
+    # Los tests leen el catálogo de una base real; las tablas las crea Rails.
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
     steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev
+
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Create the test database from the Rails schema
+        working-directory: ${{ github.workspace }}
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432
+        run: bin/rails db:prepare
 
       - name: Set up uv and Python
         # setup-uv no publica etiquetas cortas (v10) desde la v8: hay que usar la versión completa.
@@ -97,6 +123,8 @@ jobs:
         run: uv run mypy
 
       - name: Run tests
+        env:
+          ETL_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/qhahua_test
         run: uv run pytest
 
   test:
