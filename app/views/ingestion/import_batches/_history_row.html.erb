@@ -1,0 +1,9 @@
+<tr id="<%= dom_id(batch, :history) %>">
+  <td>
+    <%# Sin periodo (todavía no se leyó, o falló): se reconoce por el archivo. %>
+    <%= link_to batch_period(batch) || batch.file.filename, import_batch_path(Current.organization, batch), class: "break-all hover:underline" %>
+  </td>
+  <td class="num"><%= batch.rows_read ? number_with_delimiter(batch.rows_read) : "–" %></td>
+  <td class="num"><%= batch.status == "completed" ? share_percent(stats.auto_share, precision: 0) : "–" %></td>
+  <td><%= batch_status_pill(batch, stats) %></td>
+</tr>

@@ -1,0 +1,27 @@
+<% max_size = number_to_human_size(Ingestion::FileRules::MAX_BYTES) %>
+<%= form_with url: import_batches_path(Current.organization),
+      data: {
+        controller: "upload", action: "submit->upload#upload",
+        upload_url_value: direct_uploads_path(Current.organization),
+        upload_max_bytes_value: Ingestion::FileRules::MAX_BYTES,
+        upload_extension_value: Ingestion::FileRules::EXTENSION,
+        upload_wrong_type_value: t("ingestion.errors.invalid_file_type", extension: Ingestion::FileRules::EXTENSION),
+        upload_too_large_value: t("ingestion.errors.file_too_large", max_size: max_size),
+        upload_failed_value: t("ingestion.errors.upload_failed")
+      } do |form| %>
+  <label class="drop" data-upload-target="zone"
+         data-action="dragover->upload#dragOver dragleave->upload#dragLeave drop->upload#drop">
+    <span class="drop-title"><%= t(".title") %></span>
+    <span class="note" id="import_file_hint"><%= t(".hint", max_size: max_size) %></span>
+    <%# Sin name: el archivo va directo a R2 y no viaja con el formulario. %>
+    <input type="file" id="import_file" accept="<%= Ingestion::FileRules::EXTENSION %>" class="sr-only"
+           aria-describedby="import_file_hint" data-upload-target="input" data-action="change->upload#pick">
+  </label>
+
+  <%= form.hidden_field :signed_blob_id, data: { upload_target: "signedId" } %>
+  <div class="bar mt-2.5" hidden role="progressbar" aria-label="<%= t(".progress") %>"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-upload-target="progress">
+    <i data-upload-target="progressFill"></i>
+  </div>
+  <p class="alert alert-bad mt-2.5 mb-0" role="alert" hidden data-upload-target="error"></p>
+<% end %>
