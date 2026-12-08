@@ -49,6 +49,13 @@ class IngestionTest < ActiveSupport::TestCase
     assert result.success?
   end
 
+  test "register_batch checks the file again" do
+    result = Ingestion.register_batch(organization: @organization, user: @user, blob: upload("notas.csv"))
+
+    assert_equal :invalid_file_type, result.error
+    assert_equal 0, Ingestion::ImportBatch.unscoped.count
+  end
+
   test "register_batch does not leave the organization set" do
     Ingestion.register_batch(organization: @organization, user: @user, blob: upload("octubre.xlsx"))
 

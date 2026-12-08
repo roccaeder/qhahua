@@ -9,6 +9,7 @@ module Ingestion
   #   Ingestion.register_batch(organization: org, user: Current.user, blob: blob)
   #   # => Result.ok(batch)
   #   # => Result.failure(:duplicate_file, batch_id: 12, uploaded_at: …)
+  #   # => Result.failure(:invalid_file_type | :file_too_large, …)  (ver FileRules)
   def register_batch(organization:, user:, blob:)
     Current.set(organization: organization) { RegisterBatch.new.call(user: user, blob: blob) }
   end
