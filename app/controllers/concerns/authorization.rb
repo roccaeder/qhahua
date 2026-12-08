@@ -46,7 +46,11 @@ module Authorization
       raise MissingAuthorization, "#{self.class}##{action_name} no llamó a authorize ni a skip_authorization"
     end
 
+    # Las peticiones de JavaScript (como la subida directa) reciben solo el código.
     def render_forbidden
-      render "shared/forbidden", status: :forbidden
+      respond_to do |format|
+        format.html { render "shared/forbidden", status: :forbidden }
+        format.any { head :forbidden }
+      end
     end
 end

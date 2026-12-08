@@ -1,4 +1,8 @@
 Rails.application.routes.draw do
+  # El endpoint de subida directa de Active Storage no pide sesión: cualquiera
+  # podría llenar el bucket. Se apaga; las subidas las firma Ingestion por empresa.
+  post "/rails/active_storage/direct_uploads", to: proc { [ 404, {}, [] ] }
+
   resource :session
   resources :passwords, param: :token
   resources :invitations, only: %i[ edit update ], param: :token, module: :identity
@@ -21,6 +25,12 @@ Rails.application.routes.draw do
   scope "/o/:slug", module: :catalog do
     resources :categories, :subcategories, :product_families, :units,
       :materials, :brands, :classification_rules, except: :show
+  end
+
+  scope "/o/:slug", module: :ingestion do
+    resources :import_batches, only: %i[ index create show ]
+    # Firma la subida directa a R2 (ver Ingestion::DirectUploadsController).
+    resources :direct_uploads, only: :create
   end
 
   # Tras el login: redirige a la empresa por defecto del usuario.
