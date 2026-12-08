@@ -1,0 +1,95 @@
+from datetime import date
+from decimal import Decimal
+
+import polars as pl
+
+from qhahua_etl.catalog.models import Catalog, Rule
+from qhahua_etl.ingestion.enrichment import enrich
+from qhahua_etl.ingestion.items import PostgresItemRepository
+from qhahua_etl.ingestion.veritrade import type_rows
+from tests.catalog_seed import CatalogSeed
+from tests.conftest import Connection, add_batch
+from tests.ingestion.veritrade_file import VALID_TEXT, sheet
+
+
+def rows_for(family_id: int, *changes: dict[str, str | None]) -> pl.DataFrame:
+    rows = type_rows(sheet(*(VALID_TEXT | change for change in changes)), 5)
+    catalog = Catalog(rules=(Rule("termo", family_id),), materials=(), brands=())
+    return enrich(rows, catalog)
+
+
+def count(db: Connection, batch_id: int) -> int:
+    row = db.execute(
+        "SELECT count(*) FROM normalized_import_items WHERE import_batch_id = %s",
+        (batch_id,),
+    ).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def test_loads_every_row_with_exact_amounts_and_its_errors(
+    db: Connection, seed: CatalogSeed
+) -> None:
+    organization_id = seed.organization("Andes Hogar")
+    family_id = seed.family(organization_id, "Termo")
+    batch_id = add_batch(db, organization_id)
+    rows = rows_for(family_id, {"U$ FOB Tot": "106.43"}, {"Fecha": "fecha rota"})
+
+    PostgresItemRepository(db).replace(organization_id, batch_id, rows)
+
+    loaded = db.execute(
+        "SELECT excel_row, period_month, fob_usd, product_family_id,"
+        " classification_method, candidate_family_ids, row_errors"
+        " FROM normalized_import_items WHERE import_batch_id = %s ORDER BY excel_row",
+        (batch_id,),
+    ).fetchall()
+    assert loaded == [
+        (7, date(2026, 1, 1), Decimal("106.430000"), family_id, "rule", [], []),
+        (
+            8,
+            None,
+            Decimal("106.430000"),
+            family_id,
+            "rule",
+            [],
+            [{"column": "Fecha", "message": "no es una fecha"}],
+        ),
+    ]
+
+
+def test_loading_the_same_batch_again_does_not_duplicate(
+    db: Connection, seed: CatalogSeed
+) -> None:
+    organization_id = seed.organization("Andes Hogar")
+    family_id = seed.family(organization_id, "Termo")
+    batch_id = add_batch(db, organization_id)
+    repository = PostgresItemRepository(db)
+
+    repository.replace(organization_id, batch_id, rows_for(family_id, {}, {}))
+    repository.replace(organization_id, batch_id, rows_for(family_id, {}, {}, {}))
+
+    assert count(db, batch_id) == 3
+
+
+def test_replacing_a_batch_keeps_other_batches_and_organizations(
+    db: Connection, seed: CatalogSeed
+) -> None:
+    owner = seed.organization("Andes Hogar")
+    other = seed.organization("Pacifico Menaje")
+    owner_family = seed.family(owner, "Termo")
+    other_family = seed.family(other, "Termo")
+    batch_id = add_batch(db, owner)
+    sibling_batch = add_batch(db, owner)
+    other_batch = add_batch(db, other)
+    repository = PostgresItemRepository(db)
+    repository.replace(owner, sibling_batch, rows_for(owner_family, {}))
+    repository.replace(other, other_batch, rows_for(other_family, {}))
+
+    repository.replace(owner, batch_id, rows_for(owner_family, {}))
+    repository.replace(other, batch_id, rows_for(other_family))
+
+    assert (count(db, batch_id), count(db, sibling_batch), count(db, other_batch)) == (
+        1,
+        1,
+        1,
+    )
