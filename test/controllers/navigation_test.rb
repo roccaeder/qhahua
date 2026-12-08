@@ -12,11 +12,12 @@ class NavigationTest < ActionDispatch::IntegrationTest
 
     get organization_path("acme")
 
-    %w[upload review market analysis].each do |key|
+    %w[review market analysis].each do |key|
       assert_select "#sidebar span", text: /#{I18n.t("navigation.items.#{key}")}/
       assert_select "#sidebar a", text: /#{I18n.t("navigation.items.#{key}")}/, count: 0
     end
-    assert_select "#sidebar em", text: I18n.t("navigation.soon"), count: 4
+    assert_select "#sidebar em", text: I18n.t("navigation.soon"), count: 3
+    assert_select "#sidebar a[href='#{import_batches_path("acme")}']", text: /#{I18n.t("navigation.items.upload")}/
     assert_select "#sidebar a[href='#{members_path("acme")}']"
     assert_select "#sidebar p", users(:one).email_address
     assert_select "#sidebar form[action='#{session_path}'] button", I18n.t("navigation.sign_out")

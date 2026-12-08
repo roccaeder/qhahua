@@ -1,0 +1,17 @@
+<%= render "shared/page_header", title: @batch.file.filename.to_s, subtitle: t(".subtitle") %>
+
+<dl class="card grid max-w-lg grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+  <dt class="text-muted"><%= Ingestion::ImportBatch.human_attribute_name(:status) %></dt>
+  <dd><span class="pill"><%= t("ingestion.statuses.#{@batch.status}") %></span></dd>
+
+  <dt class="text-muted"><%= Ingestion::ImportBatch.human_attribute_name(:uploaded_by) %></dt>
+  <dd><%= @batch.uploaded_by.email_address %></dd>
+
+  <dt class="text-muted"><%= Ingestion::ImportBatch.human_attribute_name(:created_at) %></dt>
+  <dd><%= l(@batch.created_at, format: :long) %></dd>
+
+  <dt class="text-muted"><%= t(".size") %></dt>
+  <dd><%= number_to_human_size(@batch.file.byte_size) %></dd>
+</dl>
+
+<%= link_to t(".back"), import_batches_path(Current.organization), class: "link mt-4 inline-block" %>
