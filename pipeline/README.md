@@ -11,7 +11,7 @@ uv sync                                   # instalar dependencias
 ETL_DATABASE_URL=postgresql:///qhahua_development \
   uv run python -m qhahua_etl.worker      # correr el worker
 
-uv run pytest                             # tests
+uv run pytest                             # tests (usan la base qhahua_test)
 uv run ruff check . && uv run ruff format .
 uv run mypy
 ```
@@ -21,6 +21,13 @@ uv run mypy
 | Variable | Ejemplo | Uso |
 | --- | --- | --- |
 | `ETL_DATABASE_URL` | `postgresql:///qhahua_development` | Conexión a Postgres (obligatoria) |
+| `ETL_TEST_DATABASE_URL` | `postgresql:///qhahua_test` | Base para los tests; si falta, se usa el ejemplo |
+
+Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/rails db:test:prepare` desde la raíz. Cada test deshace sus cambios al terminar.
+
+## Módulos
+
+- `catalog/`: lee el catálogo de una empresa (reglas, materiales y marcas) con `PostgresCatalogRepository`, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
 
 ## Dependencias
 
