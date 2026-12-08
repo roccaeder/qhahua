@@ -250,21 +250,97 @@ es:
       file_too_large: "El archivo pasa de %{max_size}."
       duplicate_file: "Este archivo ya se subió el %{uploaded_on}. Si falló, reintenta esa carga."
       upload_failed: "No se pudo subir el archivo. Revisa tu conexión y vuelve a intentarlo."
+      nothing_to_confirm: "La cabecera de este archivo cuadra con la hoja: no hay nada que confirmar."
+      already_confirmed: "Este aviso ya estaba confirmado."
+    progress:
+      steps:
+        upload:
+          title: "Subida directa al almacenamiento"
+          detail: "El navegador sube el archivo sin pasar por el servidor web"
+        check:
+          title: "Control del archivo"
+          detail: "Lee la cabecera y cuenta las filas de la hoja"
+          counted: "Cabecera: %{declared} registros · hoja: %{read} filas"
+        clean:
+          title: "Limpieza y tipado"
+          detail: "Fechas, montos y partidas de cada fila; las filas con errores se guardan igual"
+        classify:
+          title: "Clasificación"
+          detail: "Reglas del catálogo y similitud de texto; lo dudoso pasa a revisión"
+        load:
+          title: "Carga"
+          detail: "Filas listas para la lista, la revisión y los gráficos"
+      states:
+        run: "en curso"
+        queued: "en cola"
+        fail: "falló"
+      states_sr:
+        done: "hecho"
+        warn: "hecho, con aviso"
+        run: "en curso"
+        queued: "en cola"
+        fail: "falló"
+        pending: "pendiente"
+      metrics:
+        match: "cuadra"
+        mismatch: "revisar"
+        errors:
+          zero: "sin errores"
+          one: "1 fila con errores"
+          other: "%{rows} filas con errores"
+        auto: "%{percent} solas"
+        rows:
+          one: "1 fila"
+          other: "%{rows} filas"
+    history:
+      complete: "Completa"
+      to_review:
+        one: "1 por revisar"
+        other: "%{rows} por revisar"
     import_batches:
       index:
-        title: "Carga de archivos"
-        subtitle: "Sube el Excel de Veritrade de un mes (.xlsx, hasta %{max_size})."
-        file: "Archivo de Veritrade"
-        hint: "Solo .xlsx, hasta %{max_size}. El archivo se sube directo al almacenamiento."
-        progress: "Avance de la subida"
-        submit: "Subir"
+        title: "Carga de archivos de Veritrade"
+        subtitle: "El analista descarga el Excel de Veritrade como siempre y lo arrastra aquí. El resto ocurre en segundo plano."
         read_only: "Tu rol permite ver las cargas, pero no subir archivos."
+        empty: "Todavía no hay cargas. Sube el primer Excel para verlo procesarse aquí."
+        history: "Historial de cargas"
+        period: "Período"
+        rows: "Filas"
+        auto: "Automático"
+        status: "Estado"
+        no_history: "Las cargas que subas aparecerán aquí."
+        older: "Ver cargas anteriores"
+      upload_form:
+        title: "Arrastra el Excel de Veritrade o haz clic para elegirlo"
+        hint: ".xlsx hasta %{max_size} · se sube directo al almacenamiento"
+        progress: "Avance de la subida"
+      progress:
+        uploaded: "subido el %{date}"
+        bar: "Avance del procesamiento"
+      result:
+        title: "Resultado de la carga"
+        rows_read: "Filas leídas"
+        declared: "cabecera: %{rows}"
+        auto: "Resueltas solas"
+        auto_rows:
+          one: "1 fila"
+          other: "%{rows} filas"
+        to_review: "Por revisar"
+        review_fob: "%{amount} FOB"
+        pending: "Los números aparecen cuando el archivo termina de procesarse."
+        failed: "La carga falló antes de terminar."
+        mismatch: "La cabecera del archivo dice %{declared} registros, pero la hoja trae %{read}."
+        mismatch_hint: "La carga queda marcada como incompleta hasta que alguien confirme si el archivo se recortó a propósito."
+        confirm: "Confirmar"
+        confirmed: "Diferencia de la cabecera confirmada por %{user}."
       create:
         received: "Archivo recibido. Quedó en la cola para procesarse."
       show:
-        subtitle: "Carga del Excel de Veritrade."
-        size: "Tamaño"
+        subtitle: "Subido por %{user} el %{date}."
         back: "Volver a carga de archivos"
+    header_confirmations:
+      create:
+        confirmed: "Quedó registrado que revisaste la diferencia de la cabecera."
 
   authorization:
     forbidden:
