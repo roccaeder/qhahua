@@ -188,8 +188,36 @@ Atrapa `SIGINT` (`Ctrl+C`) y `SIGTERM` (foreman, Docker, Kamal). En vez de corta
 | Llave de credenciales | `config/master.key` | **Nunca se sube.** Guárdala en tu gestor de contraseñas |
 | Conexión del worker | `ETL_DATABASE_URL` | En desarrollo va en `Procfile.dev`; no es secreta |
 | Secretos de despliegue | `.kamal/secrets` | Solo referencias a variables o comandos, nunca valores |
+| Claves de Cloudflare R2 | `config/credentials.yml.enc`, bajo `r2:` | Solo producción; en desarrollo y test los archivos van a disco |
 
 Aún no se usa archivo `.env`. Hará falta cuando el worker necesite claves de Cloudflare R2. En producción, las variables las inyecta el despliegue.
+
+### Cloudflare R2 (archivos subidos)
+
+En producción, los Excel van directo del navegador a R2 (`config/storage.yml`, servicio `r2`). **Sin estas claves, producción no arranca.** Se cargan con `bin/rails credentials:edit`:
+
+```yaml
+r2:
+  account_id: "…"         # ID de la cuenta de Cloudflare
+  access_key_id: "…"      # token de API de R2 con permiso de lectura y escritura
+  secret_access_key: "…"
+  bucket: "qhahua-uploads"
+```
+
+El bucket necesita CORS para aceptar la subida desde el navegador (en Cloudflare: R2 → bucket → Settings → CORS Policy). Cambia el dominio por el de la app:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://app.ejemplo.com"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type", "Content-MD5", "Content-Disposition"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+El endpoint de subida de Active Storage (`/rails/active_storage/direct_uploads`) está apagado porque no pide sesión: las subidas las firma `Ingestion::DirectUploadsController`, solo para quien puede subir en esa empresa y solo un `.xlsx` de hasta 200 MB.
 
 ---
 
