@@ -33,6 +33,24 @@ def add_organization(db: Connection, name: str) -> int:
     return int(row[0])
 
 
+def add_batch(db: Connection, organization_id: int, status: str = "queued") -> int:
+    """Inserta un lote como lo haría Rails, con un usuario que lo subió."""
+    user = db.execute(
+        "INSERT INTO users (email_address, password_digest, created_at, updated_at)"
+        " VALUES ('carga-' || gen_random_uuid() || '@example.com', 'x', now(), now())"
+        " RETURNING id"
+    ).fetchone()
+    assert user is not None
+    row = db.execute(
+        "INSERT INTO import_batches (organization_id, uploaded_by_id, status,"
+        " file_checksum, created_at, updated_at)"
+        " VALUES (%s, %s, %s, gen_random_uuid()::text, now(), now()) RETURNING id",
+        (organization_id, user[0], status),
+    ).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
 def add_job(
     db: Connection,
     organization_id: int,
@@ -68,6 +86,15 @@ def committed() -> Iterator[tuple[Connection, Connection, int]]:
             worker_a.execute(
                 "DELETE FROM pipeline_jobs WHERE organization_id = %s",
                 (organization_id,),
+            )
+            worker_a.execute(
+                "DELETE FROM import_batches WHERE organization_id = %s",
+                (organization_id,),
+            )
+            worker_a.execute(
+                "DELETE FROM users WHERE email_address LIKE 'carga-%@example.com'"
+                " AND NOT EXISTS (SELECT 1 FROM import_batches"
+                " WHERE uploaded_by_id = users.id)"
             )
             worker_a.execute(
                 "DELETE FROM organizations WHERE id = %s", (organization_id,)
