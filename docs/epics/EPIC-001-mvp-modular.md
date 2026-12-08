@@ -258,6 +258,10 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 ### IN-07 · Errores por fila y reintento · M
 - Pantalla con errores por fila (paginada por cursor) y botón para reintentar un lote `failed` (`failed → queued`).
 - **Aceptación:** reintentar no duplica datos; los errores muestran fila, columna y motivo.
+- **Hecho (#61):** todo vive en la pantalla del lote; no hay pantalla nueva.
+  - **Filas con errores:** tarjeta con fila del Excel, columna, motivo y descripción comercial; una fila con varios errores se lista junta. Pagina por cursor sobre `excel_row`, de 50 en 50 (`Ingestion::RowErrorsQuery`). La métrica "N filas con errores" del paso Limpieza y tipado lleva a esa tarjeta.
+  - **Procesar de nuevo:** botón junto al estado, solo en lotes `failed` y para quien puede subir (`ImportBatchPolicy#retry?`). `Ingestion::RetryBatch` reutiliza `EnqueueBatch`; un lote que no falló no se reencola (`:not_failed`). El worker reemplaza las filas del lote al cargar, así que no se duplican.
+  - **Motivo de la falla:** el resultado muestra el `last_error` del último trabajo fallido del lote.
 
 ---
 

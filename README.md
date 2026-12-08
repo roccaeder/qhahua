@@ -168,7 +168,7 @@ Solo toma los `kind` que tienen handler en `build_handlers`. Hoy existe `ingest`
 
 En cada paso guarda `import_batches.current_step` (`check`, `clean`, `classify`, `load`). La pantalla **Carga de archivos** lo pide cada 2 s mientras el lote está en proceso y muestra el avance sin recargar.
 
-Si el worker se rinde, el lote queda `failed`.
+Si el worker se rinde, el lote queda `failed`. La pantalla del lote muestra el motivo (`last_error`) y, a quien puede subir archivos, el botón **Procesar de nuevo**, que lo devuelve a la cola sin duplicar filas. Las filas con errores se listan en esa misma pantalla, con su fila del Excel, la columna y el motivo.
 
 ### Correrlo solo
 
