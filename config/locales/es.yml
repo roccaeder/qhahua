@@ -42,6 +42,10 @@ es:
         name: "Palabras clave"
         product_family: "Familia"
         product_family_id: "Familia"
+      ingestion/import_batch:
+        status: "Estado"
+        uploaded_by: "Subido por"
+        created_at: "Fecha de subida"
 
   sessions:
     new:
@@ -231,6 +235,35 @@ es:
         title: "Nueva regla"
       edit:
         title: "Editar regla"
+
+  ingestion:
+    statuses:
+      pending: "Pendiente"
+      queued: "En cola"
+      processing: "Procesando"
+      completed: "Completado"
+      failed: "Falló"
+    errors:
+      missing_file: "Elige un archivo y espera a que termine de subir."
+      invalid_file_type: "El archivo debe ser un Excel %{extension}."
+      file_too_large: "El archivo pasa de %{max_size}."
+      duplicate_file: "Este archivo ya se subió el %{uploaded_on}. Si falló, reintenta esa carga."
+      upload_failed: "No se pudo subir el archivo. Revisa tu conexión y vuelve a intentarlo."
+    import_batches:
+      index:
+        title: "Carga de archivos"
+        subtitle: "Sube el Excel de Veritrade de un mes (.xlsx, hasta %{max_size})."
+        file: "Archivo de Veritrade"
+        hint: "Solo .xlsx, hasta %{max_size}. El archivo se sube directo al almacenamiento."
+        progress: "Avance de la subida"
+        submit: "Subir"
+        read_only: "Tu rol permite ver las cargas, pero no subir archivos."
+      create:
+        received: "Archivo recibido. Queda pendiente de procesar."
+      show:
+        subtitle: "Carga del Excel de Veritrade."
+        size: "Tamaño"
+        back: "Volver a carga de archivos"
 
   authorization:
     forbidden:
