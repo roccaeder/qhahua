@@ -217,7 +217,8 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 - **Aceptación:** una transición inválida devuelve `Result.failure`; un archivo duplicado se rechaza con un mensaje claro.
 
 ### IN-03 · Cola `pipeline_jobs` y despacho · M
-- Tabla `pipeline_jobs` (`kind`, `status`, `payload`, intentos, error); `Ingestion::DispatchJob` valida el payload con el contrato `ingest` (SH-01), inserta el trabajo y hace `NOTIFY`.
+- Tabla `pipeline_jobs` (`kind`, `status`, `payload`, intentos, `run_after`, error). `Ingestion::EnqueueBatch` pasa el lote a `queued`, inserta el trabajo y hace `pg_notify`, en una sola transacción y en la misma petición de la subida: sin Active Job, porque encolar tarda milisegundos (decisión del 8-dic-2026). Un test comprueba el payload con el contrato `ingest` (SH-01).
+- El worker solo toma los `kind` con handler; el de `ingest` llega con IN-04 (#58). Cuando el trabajo agota los reintentos, el handler de `ingest` pasa el lote a `failed` (IN-04).
 - Worker Python: `LISTEN`, toma trabajos con `FOR UPDATE SKIP LOCKED`, despacha por `kind`, reintenta con backoff y marca `failed` con el error.
 - Al arrancar, procesa los trabajos pendientes (un `NOTIFY` perdido no deja trabajo colgado).
 - **Aceptación:** dos workers no toman el mismo trabajo; un worker que se reinicia recupera lo pendiente.

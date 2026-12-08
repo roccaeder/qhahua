@@ -151,7 +151,14 @@ Levanta tres procesos con foreman (definidos en `Procfile.dev`):
 
 ## El worker Python
 
-Código en [`pipeline/src/qhahua_etl/worker.py`](pipeline/src/qhahua_etl/worker.py). Por ahora solo escucha y registra los mensajes; el procesamiento real llega en los siguientes sprints.
+Código en [`pipeline/src/qhahua_etl/worker.py`](pipeline/src/qhahua_etl/worker.py). Toma los trabajos de la tabla `pipeline_jobs` (los crea Rails al subir un Excel) y los despacha según su `kind`:
+
+1. Al arrancar procesa lo que quedó pendiente; después espera avisos (`LISTEN pipeline_jobs`) y revisa la cola cada `POLL_SECONDS` (1 s).
+2. Toma cada trabajo con `FOR UPDATE SKIP LOCKED`: varios workers nunca toman el mismo.
+3. Valida el `payload` contra su contrato en [`contracts/`](contracts/README.md). Si no cumple, el trabajo queda `failed` sin reintentos.
+4. Si el handler falla, reintenta hasta `MAX_ATTEMPTS` (3) con espera creciente (30 s, 60 s); después, `failed` con el error en `last_error`.
+
+Solo toma los `kind` que tienen handler en `HANDLERS`. El de `ingest` llega con #58: hasta entonces, los lotes subidos quedan "En cola".
 
 ### Correrlo solo
 
@@ -160,19 +167,11 @@ cd pipeline
 ETL_DATABASE_URL=postgresql:///qhahua_development uv run python -m qhahua_etl.worker
 ```
 
-### Enviarle un mensaje de prueba
-
-Con el worker corriendo (solo o con `bin/dev`), desde otra terminal:
+### Ver la cola
 
 ```bash
-# Desde psql
-psql -d qhahua_development -c "NOTIFY pipeline_jobs, 'hola'"
-
-# Desde Rails
-bin/rails runner "ActiveRecord::Base.connection.execute(%q(NOTIFY pipeline_jobs, 'desde Rails'))"
+bin/rails runner "pp Ingestion::PipelineJob.unscoped.order(:id).last(5).map { |j| j.slice(:id, :kind, :status, :attempts, :last_error) }"
 ```
-
-El worker debe mostrar `NOTIFY recibido: hola`.
 
 ### Cómo se detiene
 
