@@ -36,7 +36,7 @@ module Catalog
     def destroy
       authorize @record, :destroy?
 
-      removed = @record.destroy
+      removed = destroy_record
       flash_message = removed ? { notice: t("catalog.records.destroyed") } : { alert: @record.errors.full_messages.to_sentence }
       redirect_to index_path, status: :see_other, **flash_message
     end
@@ -47,6 +47,15 @@ module Catalog
       def preloads = []
       # Atributo del padre por el que se puede filtrar la tabla, si lo hay.
       def filter_key = nil
+
+      # Las filas cargadas (Ingestion) apuntan al catálogo con una clave foránea:
+      # el catálogo no las conoce, así que la base es la que impide el borrado.
+      def destroy_record
+        @record.destroy
+      rescue ActiveRecord::InvalidForeignKey
+        @record.errors.add(:base, t("catalog.records.in_use"))
+        false
+      end
 
       def filters
         filter_key ? { filter_key => params[filter_key] } : {}

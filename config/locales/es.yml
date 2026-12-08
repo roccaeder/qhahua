@@ -162,6 +162,7 @@ es:
       created: "Se agregó al catálogo."
       updated: "Cambio guardado."
       destroyed: "Se quitó del catálogo."
+      in_use: "No se puede quitar: hay importaciones cargadas que lo usan."
     categories:
       index:
         title: "Categorías"
