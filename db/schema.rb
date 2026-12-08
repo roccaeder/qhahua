@@ -10,12 +10,40 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_151900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
   enable_extension "unaccent"
+
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
 
   create_table "brands", force: :cascade do |t|
     t.bigint "organization_id", null: false
@@ -46,6 +74,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000002) do
     t.index ["organization_id", "match_key"], name: "index_classification_rules_on_organization_id_and_match_key", unique: true
     t.index ["organization_id"], name: "index_classification_rules_on_organization_id"
     t.index ["product_family_id"], name: "index_classification_rules_on_product_family_id"
+  end
+
+  create_table "import_batches", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "uploaded_by_id", null: false
+    t.string "status", default: "pending", null: false
+    t.string "file_checksum", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "file_checksum"], name: "index_import_batches_on_organization_id_and_file_checksum", unique: true
+    t.index ["uploaded_by_id"], name: "index_import_batches_on_uploaded_by_id"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "import_batches_status_valid"
   end
 
   create_table "materials", force: :cascade do |t|
@@ -131,10 +171,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_000002) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "brands", "organizations"
   add_foreign_key "categories", "organizations"
   add_foreign_key "classification_rules", "organizations"
   add_foreign_key "classification_rules", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "import_batches", "organizations"
+  add_foreign_key "import_batches", "users", column: "uploaded_by_id"
   add_foreign_key "materials", "organizations"
   add_foreign_key "memberships", "organizations"
   add_foreign_key "memberships", "users"
