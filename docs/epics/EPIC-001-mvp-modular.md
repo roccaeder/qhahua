@@ -91,6 +91,10 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 - Initializer de `BigDecimal` con modo de redondeo HALF_UP.
 - Cop de RuboCop `NoFloatMoney` que marca `Float`/`to_f` en atributos o columnas de dinero.
 - **Aceptación:** tests de redondeo en los límites (x.xx5); el cop falla sobre un ejemplo con `to_f`.
+- **Hecho (#11):**
+  - **`Money`** (`app/shared/money.rb`): BigDecimal inmutable con moneda, igualdad por valor, `+`, `-`, `*` por un número, comparación, `round` a centavos con HALF_UP, `to_s` ("US$ 1.234,58") y `to_compact_s` ("US$ 48,9 k"). Rechaza `Float`. Mezclar monedas lanza `Money::CurrencyMismatch`. Primer uso: el FOB por revisar de `Ingestion::BatchStatsQuery`.
+  - **Cop `Qhahua/NoFloatMoney`** (`lib/rubocop/cop/qhahua/`): marca `.to_f` y `Float(...)` sobre valores con nombre de dinero en `app/` y `lib/`. Rails no carga `lib/rubocop` (no hay rubocop en producción).
+  - **Descartado, contra la sobreingeniería:** PEN (todas las columnas son en dólares; entra con el simulador de la Parte 6); el initializer global de `BigDecimal` (su modo es por hilo y no llegaría a los hilos de Puma: `Money` redondea de forma explícita); `money.py` y la prueba de que Ruby y Python redondean igual, que pasan a la primera historia de Exports, la primera que redondea en Python.
 
 ### SH-04 · `Result` y `EventBus` · S
 - `Result.ok(value)` / `Result.failure(code, details)` con `success?`, `value`, `error`.
