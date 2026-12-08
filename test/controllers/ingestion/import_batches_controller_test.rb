@@ -35,7 +35,7 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to import_batch_path("acme", batch)
     follow_redirect!
     assert_select "h1", "octubre.xlsx"
-    assert_select ".pill", I18n.t("ingestion.statuses.pending")
+    assert_select ".pill", I18n.t("ingestion.statuses.queued")
   end
 
   test "create rejects the same file twice with the date of the first upload" do

@@ -4,7 +4,8 @@
 module Ingestion
   module_function
 
-  # Registra un Excel ya subido como un lote nuevo, en estado pending.
+  # Registra un Excel ya subido como un lote nuevo y lo deja en la cola del
+  # worker de Python (estado queued).
   #
   #   Ingestion.register_batch(organization: org, user: Current.user, blob: blob)
   #   # => Result.ok(batch)
