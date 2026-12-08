@@ -169,8 +169,10 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 - **Aceptación:** una regla siempre lleva a una familia de la misma empresa; "Termo" y "TÉRMO" no se registran dos veces.
 
 ### CA-04 · Repository para Python · M
-- **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee el catálogo y las reglas con SQL, sin conocer Active Record.
-- **Aceptación:** tests de Python con una base de prueba; tipado estricto.
+- **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee reglas, materiales y marcas con SQL, sin conocer Active Record, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
+- Solo lo que la clasificación usa; los alias de proveedores llegan con CA-02 (Parte 3).
+- El job de Python del CI tiene Postgres y crea las tablas con `bin/rails db:prepare`: el esquema sigue viniendo de Rails.
+- **Aceptación:** tests de Python con una base de prueba y dos empresas; tipado estricto.
 
 ### CA-05 · Estrategias de clasificación en Python · L
 - **Patrón:** Strategy. `RuleStrategy` → `SimilarityStrategy`, con `MlStrategy` declarada pero sin implementar. Cada una devuelve `(family_id, confidence, method)`.
@@ -222,6 +224,8 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 
 ### IN-06 · Progreso en vivo · M
 - **Patrón:** Observer. `ProgressBroadcastJob` lee `progress` cada 2 s y emite un Turbo Stream con la barra (controlador Stimulus `progress`).
+- Aviso cuando la cabecera declara más registros que los que trae la hoja, con botón **Confirmar** que queda registrado (decisión del 7-dic-2026).
+- **Historial de cargas** por mes: filas, % clasificado solo y estado.
 - **Aceptación:** la barra avanza sin recargar; al terminar muestra el resumen de la carga.
 
 ### IN-07 · Errores por fila y reintento · M
@@ -254,7 +258,8 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 ## F5 · Review (análisis manual)
 
 ### RV-01 · Cola de revisión · M
-- Lista ordenada por número de filas afectadas; cada ítem con el texto original y 3 sugerencias.
+- Lista ordenada por **valor FOB** (decisión del 7-dic-2026): primero lo que más pesa en el análisis. Cada ítem con el texto original y 3 sugerencias.
+- **Aplicar a descripciones similares** y **crear una categoría desde la revisión** (ninguna fila se descarta: un producto nuevo recibe su categoría).
 - Atajos de teclado (Stimulus `review_shortcuts`).
 - **Aceptación:** se puede revisar un ítem completo solo con el teclado.
 
