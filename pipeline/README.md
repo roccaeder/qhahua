@@ -28,6 +28,8 @@ Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/r
 ## Módulos
 
 - `catalog/`: lee el catálogo de una empresa (reglas, materiales y marcas) con `PostgresCatalogRepository`, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
+  - `normalize` limpia una descripción igual que el `match_key` de Rails.
+  - `AttributeExtractor` lee capacidad (en ml), material y marca de cada descripción; si encuentra varios valores distintos, deja el dato vacío y lo marca en `ambiguous`.
 
 ## Dependencias
 

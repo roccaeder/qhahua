@@ -187,7 +187,10 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 - **Aceptación:** "Kallpa" y "KALLPA" son la misma marca (tests con marcas inventadas); una empresa no ve los de otra.
 
 ### CA-07 · Extraer material, capacidad y marca en Python · M
-- Limpia la descripción, reconoce capacidad (ml, L, oz), material y marca, y marca los casos dudosos. Sin IA.
+- Limpia la descripción igual que el `match_key` de Rails (sin tildes, mayúsculas ni caracteres de control), reconoce capacidad (ml, cc, L, oz; siempre en ml con `Decimal`), material y marca, y marca los casos dudosos. Sin IA.
+- Material y marca se reconocen por su nombre completo en el catálogo; si se solapan, gana el más largo ("Acero inoxidable" sobre "Acero").
+- Varios valores distintos en una descripción (dos capacidades, dos materiales) dejan el dato vacío y marcado como dudoso; si no aparece, queda vacío.
+- Las abreviaturas ("INOX") quedan fuera: se decide cómo reconocerlas con el Excel real (decisión del 8-dic-2026).
 - **Aceptación:** "24OZ" da unos 710 ml y "1.9 LT" da 1900 ml; tests con descripciones inventadas.
 
 ---
