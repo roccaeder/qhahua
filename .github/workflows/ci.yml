@@ -104,7 +104,7 @@ jobs:
 
       - name: Set up uv and Python
         # setup-uv no publica etiquetas cortas (v10) desde la v8: hay que usar la versión completa.
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           working-directory: pipeline
           enable-cache: true
