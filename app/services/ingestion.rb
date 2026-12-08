@@ -1,0 +1,15 @@
+# Fachada del módulo Ingestion: la única puerta de entrada para el resto de la app.
+#
+# La fachada crece solo cuando otro módulo necesita algo nuevo.
+module Ingestion
+  module_function
+
+  # Registra un Excel ya subido como un lote nuevo, en estado pending.
+  #
+  #   Ingestion.register_batch(organization: org, user: Current.user, blob: blob)
+  #   # => Result.ok(batch)
+  #   # => Result.failure(:duplicate_file, batch_id: 12, uploaded_at: …)
+  def register_batch(organization:, user:, blob:)
+    Current.set(organization: organization) { RegisterBatch.new.call(user: user, blob: blob) }
+  end
+end

@@ -1,0 +1,25 @@
+module Ingestion
+  # Crea el lote de un Excel subido. Si la empresa ya cargó ese mismo archivo,
+  # falla con :duplicate_file y dice cuándo se subió: para volver a procesarlo
+  # se reintenta el lote existente.
+  class RegisterBatch
+    def call(user:, blob:)
+      duplicate_of(blob) || create(user, blob)
+    end
+
+    private
+      def create(user, blob)
+        Result.ok(ImportBatch.create!(uploaded_by: user, file: blob, file_checksum: blob.checksum))
+      rescue ActiveRecord::RecordNotUnique
+        # Otra subida del mismo archivo ganó la carrera entre la búsqueda y el INSERT.
+        duplicate_of(blob)
+      end
+
+      def duplicate_of(blob)
+        previous = ImportBatch.find_by(file_checksum: blob.checksum)
+        return unless previous
+
+        Result.failure(:duplicate_file, batch_id: previous.id, uploaded_at: previous.created_at)
+      end
+  end
+end
