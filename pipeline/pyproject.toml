@@ -28,6 +28,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "types-jsonschema>=4.26.0.20261006",
+    "xlsxwriter>=3.3.5",
 ]
 
 [tool.pytest.ini_options]
@@ -37,6 +38,11 @@ addopts = ["--strict-markers", "-ra"]
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+
+# xlsxwriter no publica tipos; solo lo usan los tests para generar Excel.
+[[tool.mypy.overrides]]
+module = ["xlsxwriter", "xlsxwriter.*"]
+ignore_missing_imports = true
 
 [tool.ruff.lint]
 # E/F: errores comunes · I: imports ordenados · UP: sintaxis moderna
