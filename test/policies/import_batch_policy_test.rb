@@ -14,6 +14,7 @@ class ImportBatchPolicyTest < ActiveSupport::TestCase
       assert policy.show?
       assert_equal can_upload, policy.create?
       assert_equal can_upload, policy.confirm_header?
+      assert_equal can_upload, policy.retry?
     end
   end
 
@@ -25,6 +26,7 @@ class ImportBatchPolicyTest < ActiveSupport::TestCase
     assert_not policy.show?
     assert_not policy.create?
     assert_not policy.confirm_header?
+    assert_not policy.retry?
   end
 
   test "someone without membership can do nothing" do

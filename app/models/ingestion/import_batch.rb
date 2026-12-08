@@ -39,6 +39,11 @@ module Ingestion
 
     def header_warning_confirmed? = header_warning_confirmed_at.present?
 
+    # Por qué falló: el error que el worker dejó en su último trabajo fallido.
+    def failure_reason
+      PipelineJob.where(status: "failed").where("payload->>'import_batch_id' = ?", id.to_s).order(id: :desc).pick(:last_error)
+    end
+
     # Result.ok(self) con el estado nuevo, o Result.failure(:invalid_transition)
     # si no está permitida o si otro proceso cambió el estado antes.
     def transition_to(new_status)

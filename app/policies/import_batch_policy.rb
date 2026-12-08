@@ -6,6 +6,8 @@ class ImportBatchPolicy < ApplicationPolicy
   def create? = member_at_least?(:analyst) && same_organization?
   # Confirmar que la cabecera no cuadra con la hoja: quien puede subir.
   def confirm_header? = create?
+  # Procesar de nuevo un lote que falló: quien puede subir.
+  def retry? = create?
 
   private
     def same_organization?
