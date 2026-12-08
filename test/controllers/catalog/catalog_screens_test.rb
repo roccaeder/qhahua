@@ -94,6 +94,21 @@ class Catalog::CatalogScreensTest < ActionDispatch::IntegrationTest
     assert_not in_acme { Catalog::Subcategory.exists?(@subcategory.id) }
   end
 
+  test "a family used by loaded imports is kept and explains why" do
+    family = in_acme do
+      family = Catalog::ProductFamily.create!(name: "Chicos", subcategory: @subcategory, unit: @unit)
+      batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "en-uso==")
+      Ingestion::NormalizedImportItem.create!(import_batch: batch, excel_row: 7, product_family_id: family.id)
+      family
+    end
+    sign_in_as users(:one)
+
+    delete product_family_path("acme", family)
+
+    assert_equal "No se puede quitar: hay importaciones cargadas que lo usan.", flash[:alert]
+    assert in_acme { Catalog::ProductFamily.exists?(family.id) }
+  end
+
   test "a viewer gets 403 and changes nothing" do
     Identity::Membership.find_by!(user: users(:one), organization: @acme).update!(role: "viewer")
     sign_in_as users(:one)
