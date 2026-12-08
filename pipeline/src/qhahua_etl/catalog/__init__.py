@@ -1,5 +1,17 @@
-"""Catálogo de la empresa en el worker: lectura y extracción de atributos."""
+"""Catálogo de la empresa en el worker: lectura, extracción y clasificación."""
 
+from qhahua_etl.catalog.classification import (
+    Ambiguous,
+    Classification,
+    ClassificationStrategy,
+    Classifier,
+    Match,
+    Method,
+    ReviewReason,
+    RuleStrategy,
+    SimilarityStrategy,
+    Verdict,
+)
 from qhahua_etl.catalog.extraction import (
     Attribute,
     AttributeExtractor,
@@ -10,14 +22,24 @@ from qhahua_etl.catalog.repository import CatalogRepository, PostgresCatalogRepo
 from qhahua_etl.catalog.text import normalize
 
 __all__ = [
+    "Ambiguous",
     "Attribute",
     "AttributeExtractor",
     "Brand",
     "Catalog",
     "CatalogRepository",
+    "Classification",
+    "ClassificationStrategy",
+    "Classifier",
     "ExtractedAttributes",
+    "Match",
     "Material",
+    "Method",
     "PostgresCatalogRepository",
+    "ReviewReason",
     "Rule",
+    "RuleStrategy",
+    "SimilarityStrategy",
+    "Verdict",
     "normalize",
 ]
