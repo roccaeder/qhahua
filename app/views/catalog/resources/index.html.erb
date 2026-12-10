@@ -1,13 +1,16 @@
 <%= render "shared/page_header", title: screen_t("index.title"), subtitle: screen_t("index.subtitle") %>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-  <%= form_with url: url_for(action: :index), method: :get, class: "flex flex-wrap gap-2" do |form| %>
+  <%# Sin botón: la búsqueda se envía con Enter y el filtro al elegirlo. %>
+  <%= form_with url: url_for(action: :index), method: :get, class: "flex flex-wrap items-center gap-2", data: { controller: "autosubmit" } do |form| %>
     <%= form.search_field :q, value: params[:q], placeholder: t("catalog.search"), "aria-label": t("catalog.search"), class: "field field-inline" %>
     <% if filter_key %>
       <%= form.select filter_key, send("#{filter_key.to_s.delete_suffix("_id")}_options"),
-            { include_blank: screen_t("index.all_parents"), selected: params[filter_key] }, "aria-label": model.human_attribute_name(filter_key.to_s.delete_suffix("_id")), class: "field field-inline" %>
+            { include_blank: screen_t("index.all_parents"), selected: params[filter_key] },
+            "aria-label": model.human_attribute_name(filter_key.to_s.delete_suffix("_id")),
+            class: "field field-inline max-w-64", data: { action: "autosubmit#submit" } %>
     <% end %>
-    <%= form.submit t("catalog.filter"), name: nil, class: "btn btn-secondary" %>
+    <span class="note" id="results-count"><%= screen_t("index.count", count: @page.total) %></span>
   <% end %>
   <% if allowed_to?(model.new, :create?) %>
     <%= link_to screen_t("index.new"), url_for(action: :new), class: "btn btn-primary" %>

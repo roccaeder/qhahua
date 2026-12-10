@@ -61,8 +61,19 @@ class Catalog::CatalogScreensTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 1
     get subcategories_path("acme", q: "vid")
     assert_select "tbody td", "Vidrio"
+    assert_select "#results-count", "1 subcategoría"
     get subcategories_path("acme", q: "nada")
     assert_select "p", I18n.t("catalog.no_matches")
+    assert_select "#results-count", "0 subcategorías"
+  end
+
+  test "the filters apply on their own, without a search button" do
+    sign_in_as users(:one)
+
+    get subcategories_path("acme")
+
+    assert_select "form[data-controller='autosubmit'] select[data-action='autosubmit#submit']"
+    assert_select "form[data-controller='autosubmit'] input[type='submit']", count: 0
   end
 
   test "a long table offers the next page" do
