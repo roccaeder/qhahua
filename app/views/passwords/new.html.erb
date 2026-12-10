@@ -3,10 +3,10 @@
 <h1 class="text-2xl font-semibold"><%= t(".title") %></h1>
 
 <%= form_with url: passwords_path, class: "mt-6" do |form| %>
-  <%= form.label :email_address, User.human_attribute_name(:email_address), class: "mb-1 block text-sm font-medium" %>
+  <%= form.label :email_address, User.human_attribute_name(:email_address), class: "mb-1 block font-medium" %>
   <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: "field" %>
 
   <%= form.submit t(".submit"), class: "btn btn-primary mt-6 w-full", data: { turbo_submits_with: t(".submitting") } %>
 <% end %>
 
-<p class="mt-4 text-sm"><%= link_to t(".back"), new_session_path, class: "link text-accent" %></p>
+<p class="mt-4"><%= link_to t(".back"), new_session_path, class: "link text-accent" %></p>

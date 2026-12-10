@@ -3,7 +3,7 @@
 <h1 class="text-2xl font-semibold"><%= t(".title") %></h1>
 
 <%= form_with url: session_url, class: "mt-6" do |form| %>
-  <%= form.label :email_address, User.human_attribute_name(:email_address), class: "mb-1 block text-sm font-medium" %>
+  <%= form.label :email_address, User.human_attribute_name(:email_address), class: "mb-1 block font-medium" %>
   <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: "field" %>
 
   <%= render "shared/password_field", form: form, name: :password, label: User.human_attribute_name(:password), autocomplete: "current-password" %>
@@ -11,4 +11,4 @@
   <%= form.submit t(".submit"), class: "btn btn-primary mt-6 w-full", data: { turbo_submits_with: t(".submitting") } %>
 <% end %>
 
-<p class="mt-4 text-sm"><%= link_to t(".forgot_password"), new_password_path, class: "link text-accent" %></p>
+<p class="mt-4"><%= link_to t(".forgot_password"), new_password_path, class: "link text-accent" %></p>
