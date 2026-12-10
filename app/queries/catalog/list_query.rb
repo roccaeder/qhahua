@@ -4,7 +4,8 @@ module Catalog
   class ListQuery
     PAGE_SIZE = 25
 
-    Page = Data.define(:records, :next_cursor)
+    # total: cuántas filas coinciden con la búsqueda y los filtros, en todas las páginas.
+    Page = Data.define(:records, :next_cursor, :total)
 
     def initialize(relation, page_size: PAGE_SIZE)
       @relation = relation
@@ -16,7 +17,7 @@ module Catalog
       records = following(scope, after).order(sort_name, table[:id]).limit(@page_size + 1).to_a
       page = records.first(@page_size)
 
-      Page.new(records: page, next_cursor: (page.last.id if records.size > @page_size))
+      Page.new(records: page, next_cursor: (page.last.id if records.size > @page_size), total: scope.count)
     end
 
     private

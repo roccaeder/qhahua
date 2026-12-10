@@ -14,6 +14,7 @@ class Catalog::ListQueryTest < ActiveSupport::TestCase
 
     assert_equal 3, first.records.size
     assert_nil second.next_cursor
+    assert_equal [ 4, 4 ], [ first.total, second.total ]
     assert_equal Catalog::Category.order(Arel.sql("lower(name)")).pluck(:name), (first.records + second.records).map(&:name)
   end
 
@@ -32,6 +33,13 @@ class Catalog::ListQueryTest < ActiveSupport::TestCase
 
     assert_equal [ "Árboles" ], query.call(search: "arbol").records.map(&:name)
     assert_empty query.call(search: "%").records
+  end
+
+  test "the total counts only what matches the search" do
+    query = Catalog::ListQuery.new(Catalog::Category.all)
+
+    assert_equal 1, query.call(search: "arbol").total
+    assert_equal 0, query.call(search: "%").total
   end
 
   test "never uses OFFSET" do

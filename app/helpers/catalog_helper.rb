@@ -2,8 +2,8 @@
 module CatalogHelper
   # Texto propio de la pantalla actual. Las vistas son compartidas, así que no
   # sirve la búsqueda relativa t(".title").
-  def screen_t(key)
-    t("catalog.#{controller_name}.#{key}")
+  def screen_t(key, **options)
+    t("catalog.#{controller_name}.#{key}", **options)
   end
 
   def category_options
