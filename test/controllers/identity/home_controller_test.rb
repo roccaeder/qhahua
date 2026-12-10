@@ -8,10 +8,10 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "after signing in, returns to the page that was requested" do
-    get organization_path("acme")
+    get import_batches_path("acme")
     post session_path, params: { email_address: users(:one).email_address, password: "password" }
 
-    assert_redirected_to organization_url("acme")
+    assert_redirected_to import_batches_url("acme")
   end
 
   test "without organizations shows a clear message" do
@@ -32,7 +32,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_redirected_to organization_path("acme")
 
-    follow_redirect!
+    2.times { follow_redirect! } # a la empresa y de ahí a su carga de archivos
     assert_select "#current-organization", "Acme S.A.C."
     assert_select "#organization-switcher", count: 0
   end
@@ -44,7 +44,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_redirected_to organization_path("acme")
 
-    follow_redirect!
+    2.times { follow_redirect! }
     assert_select "#organization-switcher summary", "Acme S.A.C."
     assert_select "#organization-switcher a[aria-current='true']", text: /Acme/
   end
@@ -54,7 +54,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
     Identity::Organization.create!(name: "Ajena")
     sign_in_as users(:one)
 
-    get organization_path("acme")
+    get import_batches_path("acme")
 
     assert_select "#organization-switcher li", count: 2
     assert_select "#organization-switcher a[href='#{organization_path("globex")}']", text: /Lector/
@@ -65,7 +65,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
     join_globex(role: :viewer)
     sign_in_as users(:one)
 
-    get organization_path("globex")
+    get import_batches_path("globex")
     get root_path
 
     assert_redirected_to organization_path("globex")
@@ -74,7 +74,7 @@ class Identity::HomeControllerTest < ActionDispatch::IntegrationTest
   test "ignores the last organization when no longer a member" do
     membership = join_globex(role: :viewer)
     sign_in_as users(:one)
-    get organization_path("globex")
+    get import_batches_path("globex")
 
     membership.destroy!
     get root_path
