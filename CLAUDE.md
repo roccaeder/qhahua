@@ -153,6 +153,14 @@ Las suscripciones van **todas** en `config/initializers/event_subscriptions.rb`,
 - Hotwire: Turbo Frames para filtrar sin recargar; Turbo Streams para progreso y respuestas; Stimulus para interacción (`upload`, `progress`, `review_shortcuts`, `chart`, `simulator`).
 - Jobs idempotentes: pueden ejecutarse dos veces sin duplicar efectos.
 
+### Interfaz (componentes en `app/assets/tailwind/application.css`)
+
+- Letra base de 14 px en toda la app; `.note` (12 px) para lo secundario. No agregues `text-sm` ni `text-base` sueltos.
+- Todas las pantallas usan el mismo contenedor del layout; los formularios van en una tarjeta angosta (`card max-w-md`).
+- Botones: `.btn` (36 px) o `.btn btn-sm` (32 px). Un solo `.btn-primary` por pantalla. Acciones repetidas por fila: `.btn-ghost` y `.btn-ghost-danger` (rojo solo al pasar el mouse).
+- `.link` (subrayado) solo para enlaces dentro de un texto; las acciones son botones.
+- Dentro de una tarjeta, separa con líneas o espacio, no con otra caja con borde.
+
 ### Python (`pipeline/`)
 
 - Python 3.14, gestionado con `uv` (`uv add`, nunca `pip`).
