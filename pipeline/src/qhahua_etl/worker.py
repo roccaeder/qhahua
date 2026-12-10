@@ -116,7 +116,9 @@ def process_next(
         if job.attempts < MAX_ATTEMPTS:
             queue.retry_later(job, message, retry_delay(job.attempts))
         else:
-            _give_up(queue, handler, job, message)
+            # Se agotaron los intentos, pero la causa fue pasajera: la persona
+            # puede procesarlo de nuevo más tarde.
+            _give_up(queue, handler, job, message, retryable=True)
     else:
         queue.complete(job)
     return True
@@ -158,8 +160,15 @@ def main() -> None:
     log.info("Worker detenido")
 
 
-def _give_up(queue: JobQueue, handler: Handler, job: Job, message: str) -> None:
-    queue.fail(job, message)
+def _give_up(
+    queue: JobQueue,
+    handler: Handler,
+    job: Job,
+    message: str,
+    *,
+    retryable: bool = False,
+) -> None:
+    queue.fail(job, message, retryable=retryable)
     try:
         handler.give_up(job, message)
     except Exception:

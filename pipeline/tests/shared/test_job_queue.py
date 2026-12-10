@@ -76,6 +76,23 @@ def test_complete_retry_and_fail_record_the_outcome(
     assert job_row(db, failed) == ("failed", 1, "archivo dañado", False, True, True)
 
 
+@pytest.mark.parametrize("retryable", [True, False])
+def test_fail_records_whether_processing_again_could_work(
+    db: Connection, organization: int, retryable: bool
+) -> None:
+    queue = PostgresJobQueue(db)
+    job_id = add_job(db, organization)
+    job = queue.claim(["ingest"])
+    assert job is not None
+
+    queue.fail(job, "R2 no responde", retryable=retryable)
+
+    row = db.execute(
+        "SELECT retryable FROM pipeline_jobs WHERE id = %s", (job_id,)
+    ).fetchone()
+    assert row == (retryable,)
+
+
 def test_satisfies_the_protocol(db: Connection) -> None:
     queue: JobQueue = PostgresJobQueue(db)
 

@@ -33,6 +33,7 @@ class FakeQueue:
         self.completed: list[int] = []
         self.retried: list[tuple[int, timedelta]] = []
         self.failed: list[tuple[int, str]] = []
+        self.retryable: list[int] = []
 
     def claim(self, kinds: Collection[str]) -> Job | None:
         for job in self.pending:
@@ -47,8 +48,10 @@ class FakeQueue:
     def retry_later(self, job: Job, error: str, delay: timedelta) -> None:
         self.retried.append((job.id, delay))
 
-    def fail(self, job: Job, error: str) -> None:
+    def fail(self, job: Job, error: str, *, retryable: bool = False) -> None:
         self.failed.append((job.id, error))
+        if retryable:
+            self.retryable.append(job.id)
 
 
 def make_job(
@@ -135,6 +138,7 @@ def test_a_payload_outside_the_contract_fails_without_retries() -> None:
     assert handler.handled == []
     assert handler.given_up == []
     assert queue.retried == []
+    assert queue.retryable == []
     ((job_id, error),) = queue.failed
     assert job_id == 1
     assert "file_key: falta" in error
@@ -164,6 +168,7 @@ def test_the_last_attempt_fails_and_the_handler_gives_up() -> None:
 
     assert queue.retried == []
     assert queue.failed == [(1, "RuntimeError: se cayó R2")]
+    assert queue.retryable == [1]
     assert handler.given_up == [(1, "RuntimeError: se cayó R2")]
 
 
@@ -175,6 +180,7 @@ def test_a_permanent_error_fails_on_the_first_attempt() -> None:
 
     assert queue.retried == []
     assert queue.failed == [(1, "No es un Excel de Veritrade")]
+    assert queue.retryable == []
     assert handler.given_up == [(1, "No es un Excel de Veritrade")]
 
 

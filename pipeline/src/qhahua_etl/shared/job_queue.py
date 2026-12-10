@@ -32,7 +32,9 @@ class JobQueue(Protocol):
 
     def retry_later(self, job: Job, error: str, delay: timedelta) -> None: ...
 
-    def fail(self, job: Job, error: str) -> None: ...
+    def fail(self, job: Job, error: str, *, retryable: bool = False) -> None:
+        """Falla definitiva. retryable: procesarlo de nuevo podría funcionar."""
+        ...
 
 
 CLAIM_SQL = """
@@ -65,7 +67,7 @@ UPDATE pipeline_jobs
 
 FAIL_SQL = """
 UPDATE pipeline_jobs
-   SET status = 'failed', last_error = %(error)s,
+   SET status = 'failed', last_error = %(error)s, retryable = %(retryable)s,
        finished_at = now(), updated_at = now()
  WHERE id = %(id)s
 """
@@ -90,5 +92,7 @@ class PostgresJobQueue:
             RETRY_SQL, {"id": job.id, "error": error, "delay": delay}
         )
 
-    def fail(self, job: Job, error: str) -> None:
-        self._connection.execute(FAIL_SQL, {"id": job.id, "error": error})
+    def fail(self, job: Job, error: str, *, retryable: bool = False) -> None:
+        self._connection.execute(
+            FAIL_SQL, {"id": job.id, "error": error, "retryable": retryable}
+        )
