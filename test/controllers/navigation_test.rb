@@ -10,13 +10,17 @@ class NavigationTest < ActionDispatch::IntegrationTest
   test "an owner sees every section, with the unbuilt ones as soon and without link" do
     sign_in_as users(:one)
 
-    get organization_path("acme")
+    get import_batches_path("acme")
 
     %w[review market analysis].each do |key|
       assert_select "#sidebar span", text: /#{I18n.t("navigation.items.#{key}")}/
       assert_select "#sidebar a", text: /#{I18n.t("navigation.items.#{key}")}/, count: 0
     end
     assert_select "#sidebar em", text: I18n.t("navigation.soon"), count: 3
+    # Las que funcionan primero; las que vienen, juntas al final.
+    assert_equal I18n.t("navigation.sections.upcoming"), css_select("#sidebar nav h2").last.text
+    assert_select "#sidebar nav > div:last-child span", count: 3
+    assert_select "#sidebar h2", text: I18n.t("navigation.sections.intelligence"), count: 0
     assert_select "#sidebar a[href='#{import_batches_path("acme")}']", text: /#{I18n.t("navigation.items.upload")}/
     assert_select "#sidebar a[href='#{members_path("acme")}']"
     assert_select "#sidebar p", users(:one).email_address
@@ -26,8 +30,8 @@ class NavigationTest < ActionDispatch::IntegrationTest
   test "marks the current section" do
     sign_in_as users(:one)
 
-    get organization_path("acme")
-    assert_select "#sidebar a[aria-current='page']", count: 0
+    get import_batches_path("acme")
+    assert_select "#sidebar a[aria-current='page']", text: /#{I18n.t("navigation.items.upload")}/
 
     get members_path("acme")
     assert_select "#sidebar a[aria-current='page']", text: /#{I18n.t("navigation.items.members")}/
@@ -36,7 +40,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
   test "a viewer does not see the administration section" do
     sign_in_as users(:two)
 
-    get organization_path("globex")
+    get import_batches_path("globex")
 
     assert_select "#sidebar h2", text: I18n.t("navigation.sections.data")
     assert_select "#sidebar h2", text: I18n.t("navigation.sections.administration"), count: 0
@@ -55,7 +59,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
   test "the menu button is linked to the menu and starts closed" do
     sign_in_as users(:one)
 
-    get organization_path("acme")
+    get import_batches_path("acme")
 
     assert_select "button[aria-controls='sidebar'][aria-expanded='false']"
   end

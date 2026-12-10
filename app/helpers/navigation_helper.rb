@@ -1,17 +1,22 @@
 # Opciones del menú lateral. Al construir una sección, basta con ponerle su ruta;
-# sin ruta se muestra como "pronto".
+# sin ruta se muestra como "pronto", al final, en "Próximos módulos".
 module NavigationHelper
   Item = Data.define(:key, :icon, :path)
 
   def navigation_sections
     return {} unless Current.organization
 
-    {
+    sections = {
       data: [ Item.new(:upload, :upload, import_batches_path(Current.organization)), Item.new(:review, :review, nil) ],
       intelligence: [ Item.new(:market, :market, nil), Item.new(:analysis, :analysis, nil) ],
       catalog: catalog_items,
       administration: administration_items
-    }.reject { |_section, items| items.empty? }
+    }
+    upcoming = sections.values.flatten.reject(&:path)
+
+    sections.transform_values { |items| items.select(&:path) }
+      .merge(upcoming: upcoming)
+      .reject { |_section, items| items.empty? }
   end
 
   def current_section?(item)
