@@ -247,7 +247,7 @@ class ReadResult:
     header: Header
     # Una fila por fila del Excel: las columnas de COLUMNS ya tipadas, más
     # excel_row (número de fila en el Excel) y errors (lista de
-    # {column, message}; vacía si la fila está bien).
+    # {column, message, value}; vacía si la fila está bien).
     rows: pl.DataFrame
 
     def summary(self) -> ReadSummary:
@@ -287,7 +287,8 @@ def type_rows(raw: pl.DataFrame, columns_row: int) -> pl.DataFrame:
     missing = [c.header for c in COLUMNS if c.required and c.header not in raw.columns]
     if missing:
         raise NotAVeritradeFile(
-            f"No es un Excel de Veritrade: faltan las columnas {', '.join(missing)}"
+            f"Al archivo le faltan las columnas {', '.join(missing)}. Expórtalo de"
+            " nuevo desde Veritrade con todas las columnas."
         )
 
     text = raw.select(_clean_text(column, raw.columns) for column in COLUMNS)
@@ -338,7 +339,11 @@ def _can_fail(column: Column) -> bool:
 
 
 def _error(column: Column) -> pl.Expr:
-    """{column, message} si la celda tiene un problema; nulo si está bien."""
+    """{column, message, value} si la celda tiene un problema; nulo si está bien.
+
+    value es el texto que se leyó de la celda (nulo si estaba vacía): con él se
+    sabe qué corregir en el Excel.
+    """
     value = pl.col(column.name)
     if_empty = MISSING if column.required else None
     problem = (
@@ -348,5 +353,9 @@ def _error(column: Column) -> pl.Expr:
         .then(pl.lit(INVALID.get(column.kind), dtype=pl.String))
     )
     return pl.when(problem.is_not_null()).then(
-        pl.struct(pl.lit(column.header).alias("column"), problem.alias("message"))
+        pl.struct(
+            pl.lit(column.header).alias("column"),
+            problem.alias("message"),
+            value.alias("value"),
+        )
     )

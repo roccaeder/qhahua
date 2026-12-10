@@ -71,7 +71,7 @@ def test_an_empty_description_is_loaded_unclassified() -> None:
 
     assert rows["review_reason"].to_list() == ["unclassified"]
     assert rows["errors"].to_list()[0] == [
-        {"column": "Descripcion Comercial", "message": "falta"}
+        {"column": "Descripcion Comercial", "message": "falta", "value": None}
     ]
 
 

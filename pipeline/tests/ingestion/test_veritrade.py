@@ -114,25 +114,33 @@ def test_accepts_dates_written_by_hand() -> None:
 
 
 @pytest.mark.parametrize(
-    ("header", "value", "message"),
+    ("header", "value", "message", "read"),
     [
-        ("Fecha", "31/02/2026", "no es una fecha"),
-        ("U$ FOB Tot", "ciento seis", "no es un número"),
-        ("U$ CIF Tot", "1,234.50", "no es un número"),
-        ("Partida Aduanera", "3926.90.90", "no es una partida de 10 dígitos"),
-        ("Importador", "   ", "falta"),
-        ("Qty 1", None, "falta"),
-        ("Kg Bruto", "catorce", "no es un número"),
-        ("ETA", "mañana", "no es una fecha"),
+        ("Fecha", "31/02/2026", "no es una fecha", "31/02/2026"),
+        ("U$ FOB Tot", "ciento seis", "no es un número", "ciento seis"),
+        ("U$ CIF Tot", "1,234.50", "no es un número", "1,234.50"),
+        (
+            "Partida Aduanera",
+            "3926.90.90",
+            "no es una partida de 10 dígitos",
+            "3926.90.90",
+        ),
+        ("Importador", "   ", "falta", None),
+        ("Qty 1", None, "falta", None),
+        ("Kg Bruto", " catorce ", "no es un número", "catorce"),
+        ("ETA", "mañana", "no es una fecha", "mañana"),
     ],
 )
-def test_a_bad_cell_keeps_the_row_with_its_error(
-    header: str, value: str | None, message: str
+def test_a_bad_cell_keeps_the_row_with_its_error_and_the_value_read(
+    header: str, value: str | None, message: str, read: str | None
 ) -> None:
     rows = type_rows(sheet(VALID_TEXT, VALID_TEXT | {header: value}), columns_row=5)
 
     assert rows.height == 2
-    assert errors_of(rows) == [[], [{"column": header, "message": message}]]
+    assert errors_of(rows) == [
+        [],
+        [{"column": header, "message": message, "value": read}],
+    ]
     assert rows["excel_row"].to_list() == [7, 8]
 
 
@@ -175,7 +183,9 @@ def test_a_missing_optional_column_becomes_empty() -> None:
 def test_a_missing_required_column_rejects_the_file() -> None:
     headers = [h for h in HEADERS if h not in ("Fecha", "U$ CIF Tot")]
 
-    with pytest.raises(NotAVeritradeFile, match="Fecha, U\\$ CIF Tot"):
+    with pytest.raises(
+        NotAVeritradeFile, match="Fecha, U\\$ CIF Tot. Expórtalo de nuevo"
+    ):
         type_rows(sheet(VALID_TEXT, headers=headers), columns_row=5)
 
 
@@ -205,8 +215,8 @@ def test_reads_an_invented_file_with_the_real_structure(tmp_path: Path) -> None:
     assert result.rows["declared_on"][0] == date(2026, 1, 9)
     assert errors_of(result.rows) == [
         [],
-        [{"column": "Fecha", "message": "no es una fecha"}],
-        [{"column": "U$ FOB Tot", "message": "no es un número"}],
+        [{"column": "Fecha", "message": "no es una fecha", "value": "fecha rota"}],
+        [{"column": "U$ FOB Tot", "message": "no es un número", "value": "monto roto"}],
     ]
 
 

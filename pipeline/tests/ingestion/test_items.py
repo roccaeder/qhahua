@@ -52,7 +52,7 @@ def test_loads_every_row_with_exact_amounts_and_its_errors(
             family_id,
             "rule",
             [],
-            [{"column": "Fecha", "message": "no es una fecha"}],
+            [{"column": "Fecha", "message": "no es una fecha", "value": "fecha rota"}],
         ),
     ]
 
