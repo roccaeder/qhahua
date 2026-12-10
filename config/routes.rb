@@ -18,7 +18,9 @@ Rails.application.routes.draw do
 
   # Toda ruta de negocio vive bajo /o/:slug (la empresa va en la URL).
   scope "/o/:slug", module: :identity do
-    get "/", to: "organizations#show", as: :organization
+    # Entrar a la empresa lleva a su pantalla de trabajo: la carga de archivos.
+    # 302: es la pantalla de hoy, no una dirección definitiva que el navegador recuerde.
+    get "/", to: redirect("/o/%{slug}/import_batches", status: 302), as: :organization
     resources :members, only: %i[ index create update destroy ]
   end
 
