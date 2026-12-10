@@ -1,6 +1,6 @@
 <%# Filas que llegaron con errores. Se guardaron igual: aquí se ve qué dato
     corregir en el Excel. Una fila con varios errores se lista junta. %>
-<section id="row_errors" class="card mt-4 text-sm" aria-labelledby="row_errors_title">
+<section id="row_errors" class="card mt-4" aria-labelledby="row_errors_title">
   <h2 class="card-title" id="row_errors_title"><%= t(".title") %></h2>
   <p class="note"><%= t(".hint") %></p>
 
@@ -28,6 +28,6 @@
   </div>
 
   <% if page.next_cursor %>
-    <%= link_to t(".more"), import_batch_path(Current.organization, batch, after: page.next_cursor, anchor: "row_errors"), class: "link mt-2 inline-block" %>
+    <%= link_to t(".more"), import_batch_path(Current.organization, batch, after: page.next_cursor, anchor: "row_errors"), class: "btn btn-sm btn-secondary mt-2.5" %>
   <% end %>
 </section>

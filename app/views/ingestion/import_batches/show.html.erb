@@ -1,16 +1,14 @@
-<% content_for :wide, true %>
 <%= render "shared/page_header", title: @batch.file.filename.to_s,
       subtitle: t(".subtitle", user: @batch.uploaded_by.email_address, date: l(@batch.created_at, format: :long)) %>
 
-<%# 14 px, como el demo. %>
-<div class="split text-sm">
+<div class="split">
   <div class="card self-start">
     <%= render "progress", batch: @batch, stats: @stats[@batch.id] %>
   </div>
 
   <div class="grid content-start gap-4">
     <%= render "result", batch: @batch, stats: @stats[@batch.id] %>
-    <%= link_to t(".back"), import_batches_path(Current.organization), class: "link" %>
+    <%= link_to t(".back"), import_batches_path(Current.organization), class: "btn btn-ghost justify-self-start" %>
   </div>
 </div>
 

@@ -26,9 +26,9 @@
         <td><%= membership.user.email_address %></td>
         <td>
           <% if allowed_to?(membership, :update?) %>
-            <%= form_with url: member_path(Current.organization, membership), method: :patch, class: "flex gap-2" do |form| %>
+            <%= form_with url: member_path(Current.organization, membership), method: :patch, class: "flex items-center gap-2" do |form| %>
               <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: membership.role }, id: dom_id(membership, :role), "aria-label": t(".role_of", email: membership.user.email_address), class: field_classes %>
-              <%= form.submit t(".save"), class: "link text-sm text-accent" %>
+              <%= form.submit t(".save"), class: "btn btn-sm btn-secondary" %>
             <% end %>
           <% else %>
             <%= t("identity.roles.#{membership.role}") %>
@@ -39,7 +39,7 @@
           <% if allowed_to?(membership, :destroy?) %>
             <%= button_to t(".remove"), member_path(Current.organization, membership), method: :delete,
                   form: { data: { turbo_confirm: t(".confirm_remove", email: membership.user.email_address) } },
-                  class: "link link-danger text-sm" %>
+                  class: "btn btn-sm btn-ghost-danger" %>
           <% end %>
         </td>
       </tr>

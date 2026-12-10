@@ -3,7 +3,7 @@
   <%= form.label attribute, model.human_attribute_name(association), class: "mb-1 block font-medium" %>
   <%= form.select attribute, options, { include_blank: t("catalog.choose") }, required: true, class: "field" %>
   <% if options.empty? %>
-    <p class="mt-1 text-sm text-muted"><%= t("catalog.nothing_to_choose.#{association}") %>
+    <p class="note mt-1"><%= t("catalog.nothing_to_choose.#{association}") %>
       <%= link_to t("catalog.create_first"), create_path, class: "link text-accent" %></p>
   <% end %>
 </div>

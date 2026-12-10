@@ -1,8 +1,6 @@
-<% content_for :wide, true %>
 <%= render "shared/page_header", title: t(".title"), subtitle: t(".subtitle") %>
 
-<%# 14 px, como el demo. %>
-<div class="split text-sm">
+<div class="split">
   <div class="card self-start">
     <% if allowed_to?(Ingestion::ImportBatch.new, :create?) %>
       <%= render "upload_form" %>
@@ -43,7 +41,7 @@
         <p class="note mt-2"><%= t(".no_history") %></p>
       <% end %>
       <% if @history.next_cursor %>
-        <%= link_to t(".older"), import_batches_path(Current.organization, after: @history.next_cursor), class: "link mt-2 inline-block text-sm" %>
+        <%= link_to t(".older"), import_batches_path(Current.organization, after: @history.next_cursor), class: "btn btn-sm btn-secondary mt-2.5" %>
       <% end %>
     </div>
   </div>

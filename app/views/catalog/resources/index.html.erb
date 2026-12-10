@@ -32,11 +32,11 @@
             <td class="font-medium"><%= record.name %></td>
             <%= render "cells", record: record %>
             <td>
-              <div class="flex justify-end gap-3 text-sm">
-                <%= link_to t("catalog.edit"), url_for(action: :edit, id: record), class: "link text-accent" %>
+              <div class="flex justify-end gap-1">
+                <%= link_to t("catalog.edit"), url_for(action: :edit, id: record), class: "btn btn-sm btn-ghost" %>
                 <%= button_to t("catalog.remove"), url_for(action: :destroy, id: record), method: :delete,
                       form: { data: { turbo_confirm: t("catalog.confirm_remove", name: record.name) } },
-                      class: "link link-danger" %>
+                      class: "btn btn-sm btn-ghost-danger" %>
               </div>
             </td>
           </tr>
@@ -46,11 +46,11 @@
   </div>
 <% end %>
 
-<nav class="mt-3 flex justify-end gap-3" aria-label="<%= t("catalog.pagination") %>">
+<nav class="mt-3 flex justify-end gap-2" aria-label="<%= t("catalog.pagination") %>">
   <% if params[:after].present? %>
-    <%= link_to t("catalog.first_page"), url_for(request.query_parameters.except("after").merge(action: :index)), class: "btn btn-secondary" %>
+    <%= link_to t("catalog.first_page"), url_for(request.query_parameters.except("after").merge(action: :index)), class: "btn btn-sm btn-secondary" %>
   <% end %>
   <% if @page.next_cursor %>
-    <%= link_to t("catalog.next_page"), url_for(request.query_parameters.merge(action: :index, after: @page.next_cursor)), class: "btn btn-secondary", rel: "next" %>
+    <%= link_to t("catalog.next_page"), url_for(request.query_parameters.merge(action: :index, after: @page.next_cursor)), class: "btn btn-sm btn-secondary", rel: "next" %>
   <% end %>
 </nav>
