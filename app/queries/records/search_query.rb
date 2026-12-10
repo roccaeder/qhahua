@@ -11,7 +11,7 @@ module Records
   #   page = Records::SearchQuery.new.call(filter, after: params[:after])
   #   page.records      # => hasta 50 Records::Record
   #   page.next_cursor  # => "2026-01-09_123", o nil si no hay más
-  #   page.total        # => 3750
+  #   page.total        # => cuántas filas cumplen el filtro, en todas las páginas
   class SearchQuery
     PAGE_SIZE = 50
     # "2026-01-09_123"; una fila sin fecha queda como "_123".
