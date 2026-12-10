@@ -11,7 +11,20 @@ class Identity::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "##{dom_id(@owner)} td", users(:one).email_address
     assert_select "#invite-form option[value='owner']"
+    assert_select "#invite-form label:not(.sr-only)", I18n.t("identity.members.index.invite_label")
     assert_select "#sidebar a[href='#{members_path("acme")}']"
+  end
+
+  test "the role is saved when chosen, after confirming, without a save button" do
+    viewer = join_acme(:viewer)
+    sign_in_as users(:one)
+
+    get members_path("acme")
+
+    form = "##{dom_id(viewer)} form[data-controller='autosubmit']"
+    assert_select "#{form}[data-autosubmit-confirm-value]"
+    assert_select "#{form} select[data-action='autosubmit#submit']"
+    assert_select "#{form} input[type='submit']", count: 0
   end
 
   test "an admin cannot offer the owner role or touch an owner" do
@@ -38,7 +51,7 @@ class Identity::MembersControllerTest < ActionDispatch::IntegrationTest
       join_acme(role)
       sign_in_as users(:two)
 
-      get organization_path("acme")
+      get import_batches_path("acme")
       assert_select "#sidebar a[href='#{members_path("acme")}']", count: 0
 
       get members_path("acme")

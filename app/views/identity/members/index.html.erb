@@ -2,11 +2,15 @@
 
 <%= render "shared/page_header", title: t(".title") %>
 
-<%= form_with url: members_path(Current.organization), class: "card mb-4 flex flex-wrap gap-3", id: "invite-form" do |form| %>
-  <%= form.label :email_address, User.human_attribute_name(:email_address), class: "sr-only" %>
-  <%= form.email_field :email_address, required: true, placeholder: t(".email_placeholder"), class: "#{field_classes} grow" %>
-  <%= form.label :role, Identity::Membership.human_attribute_name(:role), class: "sr-only" %>
-  <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: "viewer" }, class: field_classes %>
+<%= form_with url: members_path(Current.organization), class: "card mb-4 flex flex-wrap items-end gap-3", id: "invite-form" do |form| %>
+  <div class="grid grow gap-1">
+    <%= form.label :email_address, t(".invite_label"), class: "font-medium" %>
+    <%= form.email_field :email_address, required: true, placeholder: t(".email_placeholder"), class: field_classes %>
+  </div>
+  <div class="grid gap-1">
+    <%= form.label :role, Identity::Membership.human_attribute_name(:role), class: "font-medium" %>
+    <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: "viewer" }, class: field_classes %>
+  </div>
   <%= form.submit t(".invite"), class: "btn btn-primary" %>
 <% end %>
 
@@ -26,9 +30,12 @@
         <td><%= membership.user.email_address %></td>
         <td>
           <% if allowed_to?(membership, :update?) %>
-            <%= form_with url: member_path(Current.organization, membership), method: :patch, class: "flex items-center gap-2" do |form| %>
-              <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: membership.role }, id: dom_id(membership, :role), "aria-label": t(".role_of", email: membership.user.email_address), class: field_classes %>
-              <%= form.submit t(".save"), class: "btn btn-sm btn-secondary" %>
+            <%# El rol se guarda al elegirlo, después de confirmar. %>
+            <%= form_with url: member_path(Current.organization, membership), method: :patch,
+                  data: { controller: "autosubmit", autosubmit_confirm_value: t(".confirm_role", email: membership.user.email_address) } do |form| %>
+              <%= form.select :role, assignable_roles.map { |role| [ t("identity.roles.#{role}"), role ] }, { selected: membership.role },
+                    id: dom_id(membership, :role), "aria-label": t(".role_of", email: membership.user.email_address),
+                    class: field_classes, data: { action: "autosubmit#submit" } %>
             <% end %>
           <% else %>
             <%= t("identity.roles.#{membership.role}") %>
