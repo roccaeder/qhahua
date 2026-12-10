@@ -11,6 +11,7 @@ module Records
   #   page = Records::SearchQuery.new.call(filter, after: params[:after])
   #   page.records      # => hasta 50 Records::Record
   #   page.next_cursor  # => "2026-01-09_123", o nil si no hay más
+  #   page.total        # => 3750
   class SearchQuery
     PAGE_SIZE = 50
     # "2026-01-09_123"; una fila sin fecha queda como "_123".
@@ -19,7 +20,8 @@ module Records
     SORT_DATE = "COALESCE(normalized_import_items.declared_on, '-infinity'::date)".freeze
     NO_DATE = "-infinity".freeze
 
-    Page = Data.define(:records, :next_cursor)
+    # total: cuántas filas cumplen el filtro, en todas las páginas.
+    Page = Data.define(:records, :next_cursor, :total)
 
     def initialize(relation = Record.all, page_size: PAGE_SIZE)
       @relation = relation
@@ -29,11 +31,12 @@ module Records
     def call(filter, after: nil)
       raise ArgumentError, "el filtro no es válido: #{filter.errors.full_messages.to_sentence}" if filter.invalid?
 
-      records = following(filtered(filter), after).order(Arel.sql("#{SORT_DATE} DESC, normalized_import_items.id DESC"))
+      scope = filtered(filter)
+      records = following(scope, after).order(Arel.sql("#{SORT_DATE} DESC, normalized_import_items.id DESC"))
         .limit(@page_size + 1).to_a
       page = records.first(@page_size)
 
-      Page.new(records: page, next_cursor: (cursor_for(page.last) if records.size > @page_size))
+      Page.new(records: page, next_cursor: (cursor_for(page.last) if records.size > @page_size), total: scope.count)
     end
 
     private

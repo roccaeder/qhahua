@@ -25,14 +25,17 @@ class Records::SearchQueryTest < ActiveSupport::TestCase
     query = Records::SearchQuery.new(page_size: 2)
 
     seen = []
+    totals = []
     cursor = nil
     loop do
       page = query.call(Records::Filter.new, after: cursor)
       seen.concat(page.records.map(&:id))
+      totals << page.total
       break unless (cursor = page.next_cursor)
     end
 
     assert_equal expected.map(&:id), seen
+    assert_equal [ 7 ], totals.uniq, "el total cuenta todas las páginas, no solo la actual"
   end
 
   test "applies every filter" do
@@ -45,7 +48,9 @@ class Records::SearchQueryTest < ActiveSupport::TestCase
     filter = Records::Filter.from_params("family_id" => family.id.to_s, "from" => "2026-01-01", "to" => "2026-12-31",
       "supplier" => "PROVEEDOR ANDINO", "country" => "CHINA", "tariff_code" => "3924109000")
 
-    assert_equal [ match.id ], ids(search(filter))
+    page = search(filter)
+    assert_equal [ match.id ], ids(page)
+    assert_equal 1, page.total
   end
 
   test "a cursor edited by hand goes back to the first page" do
@@ -94,7 +99,7 @@ class Records::SearchQueryTest < ActiveSupport::TestCase
     queries = []
     subscriber = ->(*, payload) { queries << payload if payload[:sql].include?("normalized_import_items") }
     ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { search(after: "2026-03-01_10") }
-    sql, binds = queries.last.values_at(:sql, :binds)
+    sql, binds = queries.find { |query| query[:sql].include?("LIMIT") }.values_at(:sql, :binds)
 
     plan = Records::Record.transaction do
       # Con pocas filas Postgres prefiere leer la tabla entera; se desactiva
