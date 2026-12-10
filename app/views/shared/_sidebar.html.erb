@@ -1,5 +1,5 @@
 <aside id="sidebar" data-nav-target="panel" aria-label="<%= t("navigation.label") %>"
-       class="fixed inset-y-0 left-0 z-30 flex w-60 flex-col gap-4 overflow-y-auto border-r border-line bg-surface p-3
+       class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col gap-4 overflow-y-auto border-r border-line bg-surface p-3
               max-lg:invisible max-lg:-translate-x-full max-lg:group-data-open:visible max-lg:group-data-open:translate-x-0 max-lg:group-data-open:transition-[translate] motion-reduce:transition-none">
   <div class="px-1.5"><%= render "shared/brand" %></div>
 
@@ -12,7 +12,8 @@
         <ul class="grid gap-0.5">
           <% items.each do |item| %>
             <li>
-              <% classes = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium" %>
+              <%# Menú de 256 px y gap/px de 8 px: "Calidad y revisión" con su etiqueta "pronto" cabe en una línea. %>
+              <% classes = "flex items-center gap-2 rounded-lg px-2 py-2 font-medium" %>
               <% if item.path %>
                 <% current = current_section?(item) %>
                 <%= link_to item.path, class: "#{classes} #{current ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2 hover:text-ink"}",
@@ -32,8 +33,8 @@
     <% end %>
   </nav>
 
-  <div class="mt-auto border-t border-line px-1.5 pt-3 text-sm">
+  <div class="mt-auto border-t border-line px-1.5 pt-3">
     <p class="truncate text-muted" title="<%= Current.user.email_address %>"><%= Current.user.email_address %></p>
-    <%= button_to t("navigation.sign_out"), session_path, method: :delete, class: "link mt-1 text-accent" %>
+    <%= button_to t("navigation.sign_out"), session_path, method: :delete, class: "btn btn-sm btn-ghost -ml-2.5 mt-1" %>
   </div>
 </aside>
