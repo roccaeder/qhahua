@@ -40,6 +40,10 @@ Rails.application.routes.draw do
     resources :direct_uploads, only: :create
   end
 
+  scope "/o/:slug", module: :records do
+    resources :records, only: :index
+  end
+
   # Tras el login: redirige a la empresa por defecto del usuario.
   root "identity/home#show"
 end

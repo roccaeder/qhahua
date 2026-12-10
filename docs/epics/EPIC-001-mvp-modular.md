@@ -288,6 +288,7 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 ### RE-03 · Pantalla de la lista · M
 - Tabla en un Turbo Frame que se filtra sin recargar; **Presenter** para montos y fechas.
 - **Aceptación:** los filtros actualizan solo la tabla; los montos se ven con su moneda y el redondeo correcto.
+- **Hecho (#79):** pantalla "Registros" en *Datos*. Los selectores y las fechas filtran al cambiar; proveedor y partida, con Enter (texto exacto, sin autocompletar). Los errores del filtro se listan arriba de la tabla, dentro del Turbo Frame. Records lee los nombres de las familias con la fachada `Catalog.family_labels`.
 
 ---
 
