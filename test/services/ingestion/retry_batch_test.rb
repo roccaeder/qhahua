@@ -9,8 +9,8 @@ class Ingestion::RetryBatchTest < ActiveSupport::TestCase
 
   teardown { Current.reset }
 
-  test "a failed batch goes back to the queue with one new job" do
-    %w[queued processing failed].each { |status| @batch.transition_to(status) }
+  test "a batch that failed for a temporary reason goes back to the queue with one new job" do
+    fail_batch(retryable: true)
 
     result = nil
     assert_difference -> { Ingestion::PipelineJob.count }, 1 do
@@ -19,6 +19,18 @@ class Ingestion::RetryBatchTest < ActiveSupport::TestCase
 
     assert result.success?
     assert_equal "queued", @batch.reload.status
+  end
+
+  test "a batch whose file does not work is not queued again" do
+    fail_batch(retryable: false)
+
+    result = nil
+    assert_no_difference -> { Ingestion::PipelineJob.count } do
+      result = Ingestion::RetryBatch.new.call(@batch)
+    end
+
+    assert_equal :not_retryable, result.error
+    assert_equal "failed", @batch.reload.status
   end
 
   test "a batch that did not fail cannot be retried" do
@@ -34,11 +46,19 @@ class Ingestion::RetryBatchTest < ActiveSupport::TestCase
   end
 
   test "retrying twice does not queue the batch twice" do
-    %w[queued processing failed].each { |status| @batch.transition_to(status) }
+    fail_batch(retryable: true)
     Ingestion::RetryBatch.new.call(@batch)
 
     assert_no_difference -> { Ingestion::PipelineJob.count } do
       assert_equal :not_failed, Ingestion::RetryBatch.new.call(@batch).error
     end
   end
+
+  private
+    # Como lo deja el worker: el lote en failed y su trabajo marcado.
+    def fail_batch(retryable:)
+      %w[queued processing failed].each { |status| @batch.transition_to(status) }
+      Ingestion::PipelineJob.create!(kind: "ingest", status: "failed", retryable: retryable,
+        payload: Ingestion::EnqueueBatch.payload_for(@batch))
+    end
 end

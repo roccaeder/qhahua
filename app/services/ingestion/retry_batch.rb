@@ -8,6 +8,7 @@ module Ingestion
 
     def call(batch)
       return Result.failure(:not_failed, status: batch.status) unless batch.status == "failed"
+      return Result.failure(:not_retryable) unless batch.retryable?
 
       @enqueue.call(batch)
     end

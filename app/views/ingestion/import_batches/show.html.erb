@@ -1,15 +1,14 @@
 <%= render "shared/page_header", title: @batch.file.filename.to_s,
-      subtitle: t(".subtitle", user: @batch.uploaded_by.email_address, date: l(@batch.created_at, format: :long)) %>
+      breadcrumb: [ t("navigation.items.upload"), import_batches_path(Current.organization) ],
+      subtitle: [ batch_period(@batch), t(".subtitle", user: @batch.uploaded_by.email_address, date: l(@batch.created_at, format: :long)) ].compact.join(" · ") %>
 
 <div class="split">
-  <div class="card self-start">
+  <%# El nombre y la fecha ya están en el título: el bloque de avance no los repite. %>
+  <div class="card self-start [&_[data-batch-file]]:hidden">
     <%= render "progress", batch: @batch, stats: @stats[@batch.id] %>
   </div>
 
-  <div class="grid content-start gap-4">
-    <%= render "result", batch: @batch, stats: @stats[@batch.id] %>
-    <%= link_to t(".back"), import_batches_path(Current.organization), class: "btn btn-ghost justify-self-start" %>
-  </div>
+  <%= render "result", batch: @batch, stats: @stats[@batch.id] %>
 </div>
 
 <% if @row_errors.records.any? %>

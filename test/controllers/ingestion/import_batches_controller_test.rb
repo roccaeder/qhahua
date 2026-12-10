@@ -110,7 +110,7 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
     Current.set(organization: identity_organizations(:acme)) do
       batch.update!(rows_with_errors: 1)
       Ingestion::NormalizedImportItem.create!(import_batch: batch, excel_row: 12, commercial_description: "TERMO ACERO 500ML",
-        row_errors: [ { column: "FOB", message: "no es un número" }, { column: "Fecha", message: "fecha inválida" } ])
+        row_errors: [ { column: "U$ FOB Tot", message: "no es un número", value: "ciento seis" }, { column: "Fecha", message: "falta", value: nil } ])
     end
 
     get import_batch_path("acme", batch)
@@ -118,8 +118,21 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".step-metric a[href$='#row_errors']", I18n.t("ingestion.progress.metrics.errors", count: 1, rows: "1")
     assert_select "#row_errors tbody tr", 1
     assert_select "#row_errors tbody td", /12/
-    assert_select "#row_errors tbody td div", "FOB"
-    assert_select "#row_errors tbody td div", "fecha inválida"
+    assert_select "#row_errors tbody td div", "U$ FOB Tot"
+    assert_select "#row_errors tbody td div", "no es un número"
+    assert_select "#row_errors tbody td div", "ciento seis"
+    assert_select "#row_errors tbody td div", "–"
+  end
+
+  test "the batch page shows the path back to uploads and the file name once" do
+    sign_in_as users(:one)
+    batch = completed_batch(declared: 1, read: 1)
+
+    get import_batch_path("acme", batch)
+
+    assert_select "header nav a[href='#{import_batches_path("acme")}']", I18n.t("navigation.items.upload")
+    assert_select "h1", "octubre.xlsx"
+    assert_select "header p", /oct-2026 · Subido por/
   end
 
   test "a batch without row errors has no errors card" do
@@ -131,24 +144,38 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#row_errors", count: 0
   end
 
-  test "a failed batch shows why it failed and the retry button" do
+  test "a file that is not from Veritrade shows the reason and asks for another file, without retry" do
     sign_in_as users(:one)
-    batch = failed_batch(error: "NotAVeritradeFile: no tiene la cabecera de Veritrade")
+    batch = failed_batch(error: "Al archivo le faltan las columnas Fecha. Expórtalo de nuevo desde Veritrade con todas las columnas.")
 
     get import_batch_path("acme", batch)
 
-    assert_select ".alert-bad", /no tiene la cabecera de Veritrade/
+    assert_select ".alert-bad", /le faltan las columnas Fecha/
+    assert_select ".note", I18n.t("ingestion.import_batches.result.upload_again_hint")
+    assert_select "form[action='#{import_batch_retry_path("acme", batch)}']", count: 0
+    assert_select ".kpis", count: 0
+    assert_select ".bar.bar-bad"
+  end
+
+  test "a temporary failure hides the technical error and offers retry" do
+    sign_in_as users(:one)
+    batch = failed_batch(error: "OperationalError: connection refused", retryable: true)
+
+    get import_batch_path("acme", batch)
+
+    assert_select ".alert-bad", I18n.t("ingestion.import_batches.result.temporary_failure")
+    assert_no_match "OperationalError", response.body
     assert_select "form[action='#{import_batch_retry_path("acme", batch)}'] button", I18n.t("ingestion.import_batches.progress.retry")
   end
 
   test "a viewer sees why it failed but not the retry button" do
-    batch = failed_batch(error: "NotAVeritradeFile: no tiene la cabecera de Veritrade")
+    batch = failed_batch(error: "OperationalError: connection refused", retryable: true)
     join_acme(:viewer)
     sign_in_as users(:two)
 
     get import_batch_path("acme", batch)
 
-    assert_select ".alert-bad", /no tiene la cabecera de Veritrade/
+    assert_select ".alert-bad", I18n.t("ingestion.import_batches.result.temporary_failure")
     assert_select "form[action='#{import_batch_retry_path("acme", batch)}']", count: 0
   end
 
@@ -219,11 +246,11 @@ class Ingestion::ImportBatchesControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    def failed_batch(error:)
+    def failed_batch(error:, retryable: false)
       Current.set(organization: identity_organizations(:acme)) do
         batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "fallido==",
           file: upload("fallido.xlsx", "fallido"), status: "failed", current_step: "check")
-        Ingestion::PipelineJob.create!(kind: "ingest", status: "failed", last_error: error,
+        Ingestion::PipelineJob.create!(kind: "ingest", status: "failed", last_error: error, retryable: retryable,
           payload: Ingestion::EnqueueBatch.payload_for(batch))
         batch
       end

@@ -1,6 +1,13 @@
 <% content_for :title, title %>
 <header class="mb-5">
-  <h1 class="text-[22px] font-semibold text-balance"><%= title %></h1>
+  <%# breadcrumb: [texto, ruta] de la pantalla de la que cuelga esta. %>
+  <% if local_assigns[:breadcrumb] %>
+    <nav class="mb-1 note" aria-label="<%= t("navigation.breadcrumb") %>">
+      <%= link_to breadcrumb.first, breadcrumb.last, class: "hover:text-ink hover:underline" %>
+      <span aria-hidden="true">›</span>
+    </nav>
+  <% end %>
+  <h1 class="text-[22px] font-semibold text-balance break-words"><%= title %></h1>
   <% if local_assigns[:subtitle] %>
     <p class="mt-0.5 text-muted"><%= subtitle %></p>
   <% end %>
