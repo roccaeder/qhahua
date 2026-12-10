@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -218,6 +218,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_000004) do
     t.datetime "finished_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "retryable", default: false, null: false
     t.index ["organization_id"], name: "index_pipeline_jobs_on_organization_id"
     t.index ["run_after", "id"], name: "index_pipeline_jobs_pending", where: "((status)::text = 'pending'::text)"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "pipeline_jobs_status_valid"
