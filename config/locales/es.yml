@@ -94,12 +94,13 @@ es:
     members:
       index:
         title: "Miembros"
-        email_placeholder: "Correo de la persona"
+        invite_label: "Invitar a una persona"
+        email_placeholder: "nombre@empresa.com"
         invite: "Invitar"
         joined: "Ingreso"
         actions: "Acciones"
         role_of: "Rol de %{email}"
-        save: "Guardar"
+        confirm_role: "¿Cambiar el rol de %{email}?"
         remove: "Quitar"
         confirm_remove: "¿Quitar a %{email} de esta empresa?"
       create:
@@ -134,13 +135,9 @@ es:
       admin: "Administrador"
       analyst: "Analista"
       viewer: "Lector"
-    organizations:
-      show:
-        role: "Tu rol aquí: %{role}"
 
   catalog:
     search: "Buscar por nombre"
-    filter: "Buscar"
     no_matches: "Nada coincide con la búsqueda."
     actions: "Acciones"
     edit: "Editar"
@@ -169,6 +166,9 @@ es:
         subtitle: "El primer nivel del catálogo."
         new: "Nueva categoría"
         empty: "Todavía no hay categorías."
+        count:
+          one: "1 categoría"
+          other: "%{count} categorías"
       new:
         title: "Nueva categoría"
       edit:
@@ -179,6 +179,9 @@ es:
         subtitle: "Cada una pertenece a una categoría."
         new: "Nueva subcategoría"
         empty: "Todavía no hay subcategorías."
+        count:
+          one: "1 subcategoría"
+          other: "%{count} subcategorías"
         all_parents: "Todas las categorías"
       new:
         title: "Nueva subcategoría"
@@ -190,6 +193,9 @@ es:
         subtitle: "Cada una pertenece a una subcategoría y se compara en una unidad."
         new: "Nueva familia"
         empty: "Todavía no hay familias."
+        count:
+          one: "1 familia"
+          other: "%{count} familias"
         all_parents: "Todas las subcategorías"
       new:
         title: "Nueva familia"
@@ -201,6 +207,9 @@ es:
         subtitle: "Las medidas en las que se comparan los precios."
         new: "Nueva unidad"
         empty: "Todavía no hay unidades."
+        count:
+          one: "1 unidad"
+          other: "%{count} unidades"
       new:
         title: "Nueva unidad"
       edit:
@@ -211,6 +220,9 @@ es:
         subtitle: "De qué está hecho el producto."
         new: "Nuevo material"
         empty: "Todavía no hay materiales."
+        count:
+          one: "1 material"
+          other: "%{count} materiales"
       new:
         title: "Nuevo material"
       edit:
@@ -221,6 +233,9 @@ es:
         subtitle: "Las mayúsculas no cuentan: «KALLPA» y «Kallpa» son la misma."
         new: "Nueva marca"
         empty: "Todavía no hay marcas."
+        count:
+          one: "1 marca"
+          other: "%{count} marcas"
       new:
         title: "Nueva marca"
       edit:
@@ -231,6 +246,9 @@ es:
         subtitle: "Si la descripción contiene estas palabras, la fila es de esa familia. Si coinciden varias, gana la de más palabras."
         new: "Nueva regla"
         empty: "Todavía no hay reglas."
+        count:
+          one: "1 regla"
+          other: "%{count} reglas"
         all_parents: "Todas las familias"
       new:
         title: "Nueva regla"
@@ -253,6 +271,7 @@ es:
       nothing_to_confirm: "La cabecera de este archivo cuadra con la hoja: no hay nada que confirmar."
       already_confirmed: "Este aviso ya estaba confirmado."
       not_failed: "Solo se puede procesar de nuevo una carga que falló."
+      not_retryable: "Procesar de nuevo este archivo fallaría igual. Corrígelo y súbelo otra vez."
       invalid_transition: "La carga cambió de estado mientras tanto. Recarga la página."
     progress:
       steps:
@@ -332,7 +351,9 @@ es:
         review_fob: "%{amount} FOB"
         pending: "Los números aparecen cuando el archivo termina de procesarse."
         failed: "La carga falló antes de terminar."
-        failure_reason: "Motivo: %{reason}"
+        temporary_failure: "Hubo un problema temporal al procesar el archivo."
+        retry_hint: "El archivo está bien: usa «Procesar de nuevo» en unos minutos."
+        upload_again_hint: "Corrige el archivo y súbelo otra vez en la zona de arrastre."
         mismatch: "La cabecera del archivo dice %{declared} registros, pero la hoja trae %{read}."
         mismatch_hint: "La carga queda marcada como incompleta hasta que alguien confirme si el archivo se recortó a propósito."
         confirm: "Confirmar"
@@ -341,13 +362,13 @@ es:
         received: "Archivo recibido. Quedó en la cola para procesarse."
       show:
         subtitle: "Subido por %{user} el %{date}."
-        back: "Volver a carga de archivos"
       row_errors:
         title: "Filas con errores"
         hint: "Estas filas se guardaron igual. Aquí ves qué dato revisar en el Excel."
         excel_row: "Fila del Excel"
         column: "Columna"
         reason: "Motivo"
+        value: "Valor leído"
         description: "Descripción comercial"
         more: "Ver más filas"
     header_confirmations:
@@ -365,6 +386,7 @@ es:
 
   navigation:
     label: "Menú principal"
+    breadcrumb: "Ruta"
     menu: "Abrir menú"
     sign_out: "Cerrar sesión"
     soon: "pronto"
@@ -373,6 +395,7 @@ es:
       intelligence: "Inteligencia"
       catalog: "Catálogo"
       administration: "Administración"
+      upcoming: "Próximos módulos"
     items:
       upload: "Carga de archivos"
       review: "Calidad y revisión"

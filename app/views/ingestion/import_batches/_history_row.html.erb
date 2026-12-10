@@ -1,7 +1,9 @@
 <tr id="<%= dom_id(batch, :history) %>">
-  <td>
-    <%# Sin periodo (todavía no se leyó, o falló): se reconoce por el archivo. %>
-    <%= link_to batch_period(batch) || batch.file.filename, import_batch_path(Current.organization, batch), class: "break-all hover:underline" %>
+  <td class="max-w-0 w-full">
+    <%# Sin periodo (todavía no se leyó, o falló): se reconoce por el archivo.
+        Un nombre largo se corta con "…" y se lee completo al pasar el mouse. %>
+    <% label = batch_period(batch) || batch.file.filename.to_s %>
+    <%= link_to label, import_batch_path(Current.organization, batch), title: label, class: "block truncate hover:underline" %>
   </td>
   <td class="num"><%= batch.rows_read ? number_with_delimiter(batch.rows_read) : "–" %></td>
   <td class="num"><%= batch.status == "completed" ? share_percent(stats.auto_share, precision: 0) : "–" %></td>

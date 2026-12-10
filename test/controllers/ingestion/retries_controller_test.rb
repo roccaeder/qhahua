@@ -46,11 +46,30 @@ class Ingestion::RetriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a file that failed for good is not queued again" do
+    batch = batch_with_status("failed", retryable: false)
+    sign_in_as users(:one)
+
+    assert_no_difference -> { Ingestion::PipelineJob.unscoped.count } do
+      post import_batch_retry_path("acme", batch)
+    end
+
+    assert_equal "failed", batch.reload.status
+    follow_redirect!
+    assert_select ".alert", text: I18n.t("ingestion.errors.not_retryable")
+  end
+
   private
-    def batch_with_status(status, organization: identity_organizations(:acme))
+    # Un lote fallido lleva el trabajo que falló: retryable lo marca el worker.
+    def batch_with_status(status, organization: identity_organizations(:acme), retryable: true)
       Current.set(organization: organization) do
-        Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "#{status}==", status: status,
+        batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "#{status}==", status: status,
           file: ActiveStorage::Blob.create_and_upload!(io: StringIO.new("excel"), filename: "octubre.xlsx"))
+        if status == "failed"
+          Ingestion::PipelineJob.create!(kind: "ingest", status: "failed", retryable: retryable,
+            payload: Ingestion::EnqueueBatch.payload_for(batch))
+        end
+        batch
       end
     end
 end

@@ -6,19 +6,19 @@
      data-progress-url-value="<%= progress_import_batch_path(Current.organization, batch) %>"
      data-progress-active-value="<%= batch.in_progress? %>">
   <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-    <div class="min-w-0">
+    <div class="min-w-0" data-batch-file>
       <%= link_to batch.file.filename, import_batch_path(Current.organization, batch), class: "font-semibold break-words hover:underline" %>
       <span class="note"><%= [ batch_period(batch), t(".uploaded", date: l(batch.created_at, format: :short)) ].compact.join(" · ") %></span>
     </div>
     <div class="flex items-center gap-2">
       <%= batch_status_pill(batch, stats) %>
-      <% if batch.status == "failed" && allowed_to?(batch, :retry?) %>
+      <% if batch.retryable? && allowed_to?(batch, :retry?) %>
         <%= button_to t(".retry"), import_batch_retry_path(Current.organization, batch), class: "btn btn-secondary" %>
       <% end %>
     </div>
   </div>
 
-  <div class="bar mt-2.5" role="progressbar" aria-label="<%= t(".bar") %>"
+  <div class="bar mt-2.5 <%= "bar-bad" if batch.status == "failed" %>" role="progressbar" aria-label="<%= t(".bar") %>"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= progress.percent %>">
     <i style="width: <%= progress.percent %>%"></i>
   </div>

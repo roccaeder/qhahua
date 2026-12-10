@@ -39,10 +39,17 @@ module Ingestion
 
     def header_warning_confirmed? = header_warning_confirmed_at.present?
 
-    # Por qué falló: el error que el worker dejó en su último trabajo fallido.
-    def failure_reason
-      PipelineJob.where(status: "failed").where("payload->>'import_batch_id' = ?", id.to_s).order(id: :desc).pick(:last_error)
+    # El último trabajo fallido del lote: last_error dice por qué falló y
+    # retryable si procesarlo de nuevo puede funcionar. Lo marca el worker.
+    def failed_job
+      return @failed_job if defined?(@failed_job)
+
+      @failed_job = PipelineJob.where(status: "failed").where("payload->>'import_batch_id' = ?", id.to_s).order(id: :desc).first
     end
+
+    # Falló por algo pasajero: tiene sentido "Procesar de nuevo". Si el archivo
+    # no sirve, reintentar fallaría igual: hay que subir otro.
+    def retryable? = status == "failed" && failed_job&.retryable? == true
 
     # Result.ok(self) con el estado nuevo, o Result.failure(:invalid_transition)
     # si no está permitida o si otro proceso cambió el estado antes.

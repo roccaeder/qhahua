@@ -17,6 +17,15 @@ module IngestionHelper
     number_to_percentage(share * 100, precision: precision, format: "%n%")
   end
 
+  # Por qué falló, para personas. Una falla temporal guarda un error técnico
+  # (para el log): se muestra un aviso fijo. Una permanente ya trae el motivo
+  # en español, escrito por el worker.
+  def failure_message(batch)
+    return t("ingestion.import_batches.result.temporary_failure") if batch.retryable?
+
+    batch.failed_job&.last_error || t("ingestion.import_batches.result.failed")
+  end
+
   # Estado en el historial: "Completa", "N por revisar", "En cola"…
   def batch_status_pill(batch, stats)
     variant, text =

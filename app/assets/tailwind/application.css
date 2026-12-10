@@ -114,7 +114,9 @@
 
   .card { @apply rounded-[10px] border border-line bg-surface p-4; }
 
-  .table { @apply w-full text-left; }
+  /* Las celdas no se parten en varias líneas: en pantallas angostas la tabla
+     se desplaza de lado dentro de su tarjeta (overflow-x-auto). */
+  .table { @apply w-full whitespace-nowrap text-left; }
   .table th { @apply border-b border-line bg-surface-2 p-2 text-xs font-medium text-muted; }
   .table td { @apply border-b border-line p-2 align-middle; }
 
@@ -142,6 +144,7 @@
 
   .bar { @apply h-2 overflow-hidden rounded-full border border-line bg-surface-2; }
   .bar > i { @apply block h-full bg-accent transition-[width] duration-400 motion-reduce:transition-none; }
+  .bar-bad > i { @apply bg-bad; }
 
   /* Dentro de la tarjeta, los pasos se separan con una línea, sin borde propio. */
   .steps { @apply mt-3 grid divide-y divide-line; }
