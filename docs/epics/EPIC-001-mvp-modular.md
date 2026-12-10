@@ -278,10 +278,12 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 ### RE-01 · `Records::Filter` · M
 - **Patrón:** Filter Object. Objeto validado (familia, rango de fechas, importador, proveedor, país, partida) que se serializa a la URL y se reutiliza en la descarga.
 - **Aceptación:** filtros inválidos muestran errores sin consultar la base; ida y vuelta URL ↔ objeto sin pérdida.
+- **Hecho (#78):** filtros por familia, desde/hasta, proveedor, país de origen y partida. **Sin filtro por importador:** el Excel real trae un solo RUC; se agrega cuando haya un segundo.
 
 ### RE-02 · `Records::SearchQuery` con cursor · M
 - **Patrón:** Query Object. Paginación keyset de 50 filas, sin `OFFSET`; siempre por organización.
 - **Aceptación:** con 1 millón de filas, la página 1 000 responde igual de rápido que la primera (verificado con `EXPLAIN`).
+- **Hecho (#78):** orden por fecha (más reciente primero) e id; las filas sin fecha van al final, ordenadas como `'-infinity'`. El índice `(organization_id, COALESCE(declared_on, '-infinity') DESC, id DESC)` resuelve el orden y el cursor `(fecha, id) < (…)` como `Index Cond`, sin `Sort`: el test lo verifica con `EXPLAIN`. Sin benchmark de 1 millón de filas (el volumen real es de 3.750 filas en 3,5 años). Records lee la tabla con su propio modelo de solo lectura (`Records::Record`).
 
 ### RE-03 · Pantalla de la lista · M
 - Tabla en un Turbo Frame que se filtra sin recargar; **Presenter** para montos y fechas.
