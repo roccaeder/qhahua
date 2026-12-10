@@ -16,6 +16,7 @@ from qhahua_etl.ingestion.batches import PostgresBatchRepository
 from qhahua_etl.ingestion.handler import IngestHandler
 from qhahua_etl.ingestion.items import PostgresItemRepository
 from qhahua_etl.shared.contracts import ContractError, validate
+from qhahua_etl.shared.database import connect
 from qhahua_etl.shared.errors import PermanentError
 from qhahua_etl.shared.file_store import DiskFileStore
 from qhahua_etl.shared.job_queue import Job, JobQueue, PostgresJobQueue
@@ -151,7 +152,7 @@ def main() -> None:
     stop.install()
 
     storage_root = Path(os.environ["ETL_STORAGE_ROOT"])
-    with psycopg.connect(os.environ["ETL_DATABASE_URL"], autocommit=True) as conn:
+    with connect(os.environ["ETL_DATABASE_URL"]) as conn:
         run(conn, build_handlers(conn, storage_root), stop)
 
     log.info("Worker detenido")
