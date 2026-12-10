@@ -47,6 +47,29 @@ es:
         uploaded_by: "Subido por"
         created_at: "Fecha de subida"
 
+  activemodel:
+    attributes:
+      records/filter:
+        family_id: "Familia"
+        from: "Desde"
+        to: "Hasta"
+        supplier: "Proveedor"
+        country: "País de origen"
+        tariff_code: "Partida"
+    errors:
+      models:
+        records/filter:
+          attributes:
+            family_id:
+              invalid: "no es una familia válida"
+            tariff_code:
+              invalid: "debe tener 10 dígitos"
+            from:
+              not_a_date: "no es una fecha"
+            to:
+              not_a_date: "no es una fecha"
+              before_from: "debe ser igual o posterior a «Desde»"
+
   sessions:
     new:
       title: "Iniciar sesión"
