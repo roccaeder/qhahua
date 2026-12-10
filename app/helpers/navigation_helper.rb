@@ -7,7 +7,11 @@ module NavigationHelper
     return {} unless Current.organization
 
     sections = {
-      data: [ Item.new(:upload, :upload, import_batches_path(Current.organization)), Item.new(:review, :review, nil) ],
+      data: [
+        Item.new(:upload, :upload, import_batches_path(Current.organization)),
+        Item.new(:records, :records, records_path(Current.organization)),
+        Item.new(:review, :review, nil)
+      ],
       intelligence: [ Item.new(:market, :market, nil), Item.new(:analysis, :analysis, nil) ],
       catalog: catalog_items,
       administration: administration_items

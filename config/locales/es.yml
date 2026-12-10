@@ -278,6 +278,37 @@ es:
       edit:
         title: "Editar regla"
 
+  records:
+    unclassified: "Sin clasificar"
+    records:
+      index:
+        title: "Registros"
+        subtitle: "Todas las importaciones cargadas, de la más reciente a la más antigua."
+        filters: "Filtros"
+        apply: "Aplicar filtros"
+        all_families: "Todas las familias"
+        all_countries: "Todos los países"
+        supplier_placeholder: "Nombre exacto"
+        tariff_code_placeholder: "10 dígitos"
+        invalid: "Revisa los filtros:"
+        count:
+          one: "1 registro"
+          other: "%{count} registros"
+        empty_html: "Todavía no hay registros. Sube un Excel en <a class=\"link\" href=\"%{upload_path}\">Carga de archivos</a>."
+        no_matches: "Nada coincide con los filtros."
+        declared_on: "Fecha"
+        description: "Descripción comercial"
+        family: "Familia"
+        supplier: "Proveedor"
+        country: "País"
+        tariff_code: "Partida"
+        quantity: "Cantidad"
+        fob: "FOB"
+        cif: "CIF"
+        pagination: "Páginas"
+        first_page: "Volver al inicio"
+        next_page: "Siguientes"
+
   ingestion:
     statuses:
       pending: "Pendiente"
@@ -421,6 +452,7 @@ es:
       upcoming: "Próximos módulos"
     items:
       upload: "Carga de archivos"
+      records: "Registros"
       review: "Calidad y revisión"
       market: "Mercado"
       analysis: "Análisis"

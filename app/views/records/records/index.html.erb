@@ -1,0 +1,95 @@
+<%= render "shared/page_header", title: t(".title"), subtitle: t(".subtitle") %>
+
+<%# Los filtros quedan fuera del Turbo Frame: al filtrar se reemplaza solo la
+    tabla y la URL avanza, así recargar o compartir el enlace muestra lo mismo.
+    Los selectores y las fechas filtran al cambiar; los textos, con Enter. %>
+<%= form_with url: records_path(Current.organization), method: :get, id: "records-filters",
+      class: "card mb-4 flex flex-wrap items-end gap-3",
+      data: { controller: "autosubmit", turbo_frame: "records", turbo_action: "advance" } do |form| %>
+  <h2 class="sr-only"><%= t(".filters") %></h2>
+  <div class="grid gap-1">
+    <%= form.label :family_id, Records::Filter.human_attribute_name(:family_id), class: "note" %>
+    <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
+          { include_blank: t(".all_families"), selected: @filter.family_id },
+          class: "field field-inline max-w-64", data: { action: "autosubmit#submit" } %>
+  </div>
+  <div class="grid gap-1">
+    <%= form.label :from, Records::Filter.human_attribute_name(:from), class: "note" %>
+    <%= form.date_field :from, value: @filter.from, class: "field field-inline", data: { action: "change->autosubmit#submit" } %>
+  </div>
+  <div class="grid gap-1">
+    <%= form.label :to, Records::Filter.human_attribute_name(:to), class: "note" %>
+    <%= form.date_field :to, value: @filter.to, class: "field field-inline", data: { action: "change->autosubmit#submit" } %>
+  </div>
+  <div class="grid gap-1">
+    <%= form.label :supplier, Records::Filter.human_attribute_name(:supplier), class: "note" %>
+    <%= form.search_field :supplier, value: @filter.supplier, placeholder: t(".supplier_placeholder"), class: "field field-inline" %>
+  </div>
+  <div class="grid gap-1">
+    <%= form.label :country, Records::Filter.human_attribute_name(:country), class: "note" %>
+    <%= form.select :country, @countries, { include_blank: t(".all_countries"), selected: @filter.country },
+          class: "field field-inline max-w-48", data: { action: "autosubmit#submit" } %>
+  </div>
+  <div class="grid gap-1">
+    <%= form.label :tariff_code, Records::Filter.human_attribute_name(:tariff_code), class: "note" %>
+    <%= form.search_field :tariff_code, value: @filter.tariff_code, placeholder: t(".tariff_code_placeholder"),
+          inputmode: "numeric", class: "field field-inline w-36" %>
+  </div>
+  <%# Varios campos de texto: el navegador solo envía con Enter si hay un botón de envío. %>
+  <%= form.submit t(".apply"), name: nil, class: "sr-only" %>
+<% end %>
+
+<%= turbo_frame_tag "records", data: { turbo_action: "advance" } do %>
+  <% if @page.nil? %>
+    <div class="alert alert-bad" role="alert">
+      <%= t(".invalid") %>
+      <ul class="mt-1 list-disc pl-5"><% @filter.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+    </div>
+  <% elsif @page.records.empty? %>
+    <p class="text-muted"><%= @filter.empty? && params[:after].blank? ? t(".empty_html", upload_path: import_batches_path(Current.organization)) : t(".no_matches") %></p>
+  <% else %>
+    <p class="note mb-2" id="records-count"><%= t(".count", count: @page.total) %></p>
+    <div class="card overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col"><%= t(".declared_on") %></th>
+            <th scope="col"><%= t(".description") %></th>
+            <th scope="col"><%= t(".family") %></th>
+            <th scope="col"><%= t(".supplier") %></th>
+            <th scope="col"><%= t(".country") %></th>
+            <th scope="col"><%= t(".tariff_code") %></th>
+            <th scope="col" class="num"><%= t(".quantity") %></th>
+            <th scope="col" class="num"><%= t(".fob") %></th>
+            <th scope="col" class="num"><%= t(".cif") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @page.records.each do |record| %>
+            <% row = Records::RecordPresenter.new(record, family_labels: @family_labels) %>
+            <tr id="<%= dom_id(record) %>">
+              <td><%= row.declared_on %></td>
+              <td class="max-w-48 truncate" title="<%= row.commercial_description %>"><%= row.commercial_description %></td>
+              <td class="max-w-40 truncate" title="<%= row.family %>"><%= row.family %></td>
+              <td><%= row.supplier_name %></td>
+              <td><%= row.origin_country %></td>
+              <td><%= row.tariff_code %></td>
+              <td class="num"><%= row.quantity %></td>
+              <td class="num"><%= row.fob %></td>
+              <td class="num"><%= row.cif %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="mt-3 flex justify-end gap-2" aria-label="<%= t(".pagination") %>">
+      <% if params[:after].present? %>
+        <%= link_to t(".first_page"), records_path(Current.organization, @filter.to_params), class: "btn btn-sm btn-secondary" %>
+      <% end %>
+      <% if @page.next_cursor %>
+        <%= link_to t(".next_page"), records_path(Current.organization, @filter.to_params.merge(after: @page.next_cursor)), class: "btn btn-sm btn-secondary", rel: "next" %>
+      <% end %>
+    </nav>
+  <% end %>
+<% end %>
