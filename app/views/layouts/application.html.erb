@@ -15,9 +15,9 @@
       <%= render "shared/sidebar" %>
       <div class="fixed inset-0 z-20 hidden bg-canvas/80 group-data-open:block lg:group-data-open:hidden" data-action="click->nav#close"></div>
 
-      <main class="px-4 py-6 lg:pl-66 lg:pr-6">
-        <%# Una pantalla con mucha información (como Carga de archivos) pide más ancho. %>
-        <div class="mx-auto <%= content_for?(:wide) ? "max-w-[1320px]" : "max-w-5xl" %>">
+      <main class="px-4 py-6 lg:pl-70 lg:pr-6">
+        <%# Mismo margen y ancho en todas las pantallas: el contenido no salta al navegar. %>
+        <div class="max-w-[1320px]">
           <%= render "shared/flash" %>
           <%= yield %>
         </div>
