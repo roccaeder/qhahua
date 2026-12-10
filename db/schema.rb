@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -187,6 +187,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
     t.jsonb "row_errors", default: [], null: false
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.datetime "updated_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.index "organization_id, COALESCE(declared_on, '-infinity'::date) DESC, id DESC", name: "index_normalized_import_items_records_order"
     t.index ["brand_id"], name: "index_normalized_import_items_on_brand_id"
     t.index ["import_batch_id"], name: "index_normalized_import_items_on_import_batch_id"
     t.index ["material_id"], name: "index_normalized_import_items_on_material_id"
