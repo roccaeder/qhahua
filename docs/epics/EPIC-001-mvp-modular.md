@@ -341,6 +341,8 @@ En GitHub: #80 (EX-01 a EX-03). **Se hace después de #92**, para que el Excel s
 - Turbo Stream con enlace firmado de 24 h y correo (decisión D3).
 - **Aceptación:** el enlace caduca a las 24 h; solo lo usa la organización dueña.
 
+- **Hecho (#80):** botón "Descargar Excel" en Registros con el filtro que se está viendo. `Exports.request(organization:, user:, filter:)` valida con `Records::Filter`, crea `export_requests` en `queued` con el filtro y la clave del archivo, y encola un trabajo `export` con la fachada nueva `Ingestion.enqueue_job` (pipeline_jobs sigue siendo de Ingestion). El payload (`contracts/export.schema.json`) solo lleva empresa y pedido: el worker lee el filtro del pedido. El handler `export` de Python aplica el mismo filtro en SQL, arma el `.xlsx` con Polars (`xlsxwriter`) con 14 columnas en español (segmento, categoría, subcategoría, método de clasificación y fuera de mercado incluidos; montos numéricos con formato `#,##0.00`) y lo guarda con `FileStore.store` en la carpeta de Active Storage. La pantalla muestra "Preparando tu archivo…" al instante y pregunta el avance cada 2 s (Stimulus `progress`). La descarga pasa por Rails (`ExportRequestPolicy#download?`: misma empresa y menos de 24 h) y redirige a una URL firmada de Active Storage de 5 minutos, que sirve igual en disco y en R2. **Mismo filtro en Ruby y Python:** `contracts/fixtures/records_filter.json` (8 casos) se prueba en los dos lados. Nuevo filtro **"Ocultar fuera de mercado"** (pendiente de #92). Con el Excel de prueba: 1.100 filas y el mismo FOB total que la pantalla. **Recortes:** sin `BaseExport` (una sola exportación), sin CSV para archivos enormes, sin correo; R2 desde Python va con el despliegue (TR-04).
+
 ---
 
 ## F7 · Analytics (gráficos y simulador)
