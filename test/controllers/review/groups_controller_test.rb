@@ -86,7 +86,7 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{review_decisions_path("acme")}'] select[name='family_id'] option[selected][value='#{@family.id}']"
   end
 
-  test "without families an admin is offered to create one" do
+  test "without families an admin creates the first one right there, named after the group" do
     item("caja", "CAJA ORGANIZADORA")
     Current.set(organization: @organization) { @family.destroy! }
     sign_in_as users(:one)
@@ -94,7 +94,83 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     get review_group_path("acme", name: "caja")
 
     assert_response :success
-    assert_select ".callout-warn a[href='#{new_product_family_path("acme")}']"
+    assert_select "form[action='#{review_decisions_path("acme")}']", count: 0
+    assert_select "form[action='#{with_new_family_review_decisions_path("acme")}']" do
+      assert_select "input[name='name'][value='caja']"
+      assert_select "select[name='parent_id'] option", text: "Salud › Ortodoncia"
+      assert_select "input[type='submit'].btn-primary"
+    end
+  end
+
+  test "without a category or a unit the admin is sent to create them" do
+    item("caja", "CAJA ORGANIZADORA")
+    Current.set(organization: @organization) do
+      @family.destroy!
+      Catalog::Unit.destroy_all
+    end
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "caja")
+
+    assert_select "#new-family .callout-warn a[href='#{new_unit_path("acme")}']"
+    assert_select "#new-family .callout-warn a[href='#{new_subcategory_path("acme")}']", count: 0
+  end
+
+  test "with families the admin can also create a new one and mark the group out of market" do
+    item("caja", "CAJA ORGANIZADORA")
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "caja")
+
+    assert_select "form[action='#{review_decisions_path("acme")}'] input[type='checkbox'][name='out_of_market']"
+    assert_select "form[action='#{review_decisions_path("acme")}'] a[href='#{product_families_path("acme")}']"
+    assert_select "form[action='#{with_new_family_review_decisions_path("acme")}'] input[type='submit'].btn-secondary"
+  end
+
+  test "creating a family from the review assigns the group and marks it out of market" do
+    item("caja", "CAJA ORGANIZADORA")
+    sign_in_as users(:one)
+    parent = Current.set(organization: @organization) { Catalog::Subcategory.find_by!(name: "Ortodoncia") }
+
+    assert_enqueued_with(job: Ingestion::ReapplyJob) do
+      post with_new_family_review_decisions_path("acme"),
+        params: { group: "caja", parent_id: parent.id, name: "Cajas", unit_id: @family.unit_id, out_of_market: "1" }
+    end
+
+    assert_redirected_to review_groups_path("acme")
+    Current.set(organization: @organization) do
+      family = Catalog::ProductFamily.find_by!(name: "Cajas")
+      memory = Review::DescriptionDecision.find_by!(description: "CAJA ORGANIZADORA")
+      assert_equal [ family.id, true ], [ memory.product_family_id, memory.out_of_market ]
+      assert Review::ReviewDecision.last.out_of_market
+    end
+  end
+
+  test "an invalid new family is explained and nothing is created" do
+    item("caja", "CAJA ORGANIZADORA")
+    sign_in_as users(:one)
+    parent = Current.set(organization: @organization) { Catalog::Subcategory.find_by!(name: "Ortodoncia") }
+
+    assert_no_difference -> { Current.set(organization: @organization) { Catalog::ProductFamily.count } } do
+      post with_new_family_review_decisions_path("acme"),
+        params: { group: "caja", parent_id: parent.id, name: "Alineadores", unit_id: @family.unit_id }
+    end
+
+    assert_match(/Nombre/, flash[:alert])
+  end
+
+  test "an analyst assigns groups but cannot create families" do
+    item("caja", "CAJA ORGANIZADORA")
+    Identity::Membership.create!(user: users(:two), organization: @organization, role: "analyst")
+    sign_in_as users(:two)
+
+    get review_group_path("acme", name: "caja")
+    assert_select "form[action='#{review_decisions_path("acme")}']"
+    assert_select "form[action='#{with_new_family_review_decisions_path("acme")}']", count: 0
+
+    post with_new_family_review_decisions_path("acme"),
+      params: { group: "caja", parent_id: 1, name: "Cajas", unit_id: @family.unit_id }
+    assert_response :forbidden
   end
 
   test "a group already resolved goes back to the list" do

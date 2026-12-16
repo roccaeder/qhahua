@@ -1,0 +1,38 @@
+<div id="new-family" class="<%= "mt-4 border-t border-line pt-4" unless primary %>">
+  <h3 class="mb-3 font-medium"><%= t(primary ? "review.groups.show.new_family_first" : "review.groups.show.new_family") %></h3>
+
+  <% if options.parents.empty? || options.units.empty? %>
+    <div class="callout callout-warn">
+      <p><%= t("review.groups.show.new_family_missing") %></p>
+      <div class="mt-2 flex gap-2">
+        <% if options.parents.empty? %>
+          <%= link_to t("review.groups.show.create_parent"), new_subcategory_path(Current.organization), class: "btn btn-sm btn-secondary" %>
+        <% end %>
+        <% if options.units.empty? %>
+          <%= link_to t("review.groups.show.create_unit"), new_unit_path(Current.organization), class: "btn btn-sm btn-secondary" %>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <%= form_with url: with_new_family_review_decisions_path(Current.organization), class: "grid gap-3" do |form| %>
+      <%= form.hidden_field :group, value: group.name %>
+      <div class="grid gap-1">
+        <%= form.label :parent_id, t("review.groups.show.parent") %>
+        <%= form.select :parent_id, options.parents.map { |id, label| [ label, id ] },
+              { include_blank: t("catalog.choose") }, required: true, class: "field" %>
+      </div>
+      <div class="grid gap-1">
+        <%= form.label :name, t("review.groups.show.family_name") %>
+        <%= form.text_field :name, value: group.name, required: true, class: "field" %>
+        <p class="note"><%= t("review.groups.show.family_name_hint") %></p>
+      </div>
+      <div class="grid gap-1">
+        <%= form.label :unit_id, t("review.groups.show.unit") %>
+        <%= form.select :unit_id, options.units.map { |id, label| [ label, id ] },
+              { include_blank: options.units.one? ? nil : t("catalog.choose") }, required: true, class: "field" %>
+      </div>
+      <%= render "out_of_market_field", form: form %>
+      <div><%= form.submit t("review.groups.show.create_and_assign"), class: "btn #{primary ? "btn-primary" : "btn-secondary"}" %></div>
+    <% end %>
+  <% end %>
+</div>

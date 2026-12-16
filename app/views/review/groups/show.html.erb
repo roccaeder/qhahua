@@ -29,26 +29,32 @@
     <h2 class="card-title"><%= t(".assign") %></h2>
     <p class="mb-3"><%= t(".suggestion") %> <%= render "suggestion", group: @group %></p>
 
+    <% can_create_family = allowed_to?(Catalog::ProductFamily.new, :create?) %>
     <% if !allowed_to?(Review::ReviewDecision.new, :create?) %>
       <p class="note"><%= t(".not_allowed") %></p>
-    <% elsif @family_labels.empty? %>
-      <div class="callout callout-warn">
-        <p><%= t(".no_families") %></p>
-        <% if allowed_to?(Catalog::ProductFamily.new, :create?) %>
-          <%= link_to t(".create_family"), new_product_family_path(Current.organization), class: "btn btn-sm btn-secondary mt-2" %>
-        <% end %>
-      </div>
+    <% elsif @family_labels.empty? && !can_create_family %>
+      <div class="callout callout-warn"><p><%= t(".no_families") %></p></div>
     <% else %>
-      <%= form_with url: review_decisions_path(Current.organization), class: "grid gap-3" do |form| %>
-        <%= form.hidden_field :group, value: @group.name %>
-        <div class="grid gap-1">
-          <%= form.label :family_id, Review::ReviewDecision.human_attribute_name(:product_family_id) %>
-          <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
-                { selected: @group.suggested_family_id, include_blank: @group.suggested_family_id ? nil : t("catalog.choose") },
-                required: true, class: "field" %>
-        </div>
-        <p class="note"><%= t(".remembered") %></p>
-        <div><%= form.submit t(".submit"), class: "btn btn-primary" %></div>
+      <% if @family_labels.any? %>
+        <%= form_with url: review_decisions_path(Current.organization), class: "grid gap-3" do |form| %>
+          <%= form.hidden_field :group, value: @group.name %>
+          <div class="grid gap-1">
+            <%= form.label :family_id, Review::ReviewDecision.human_attribute_name(:product_family_id) %>
+            <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
+                  { selected: @group.suggested_family_id, include_blank: @group.suggested_family_id ? nil : t("catalog.choose") },
+                  required: true, class: "field" %>
+            <% if can_create_family %>
+              <p class="note"><%= t(".rename_html", path: product_families_path(Current.organization)) %></p>
+            <% end %>
+          </div>
+          <%= render "out_of_market_field", form: form %>
+          <p class="note"><%= t(".remembered") %></p>
+          <div><%= form.submit t(".submit"), class: "btn btn-primary" %></div>
+        <% end %>
+      <% end %>
+
+      <% if can_create_family %>
+        <%= render "new_family_form", group: @group, options: @family_options, primary: @family_labels.empty? %>
       <% end %>
     <% end %>
   </section>
