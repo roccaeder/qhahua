@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -84,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.bigint "decided_by_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "out_of_market", default: false, null: false
     t.index ["decided_by_id"], name: "index_description_decisions_on_decided_by_id"
     t.index ["organization_id", "description"], name: "index_description_decisions_on_organization_id_and_description", unique: true
     t.index ["organization_id"], name: "index_description_decisions_on_organization_id"
@@ -201,6 +202,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.datetime "updated_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.string "description_group"
+    t.boolean "out_of_market", default: false, null: false
     t.index "organization_id, COALESCE(declared_on, '-infinity'::date) DESC, id DESC", name: "index_normalized_import_items_records_order"
     t.index ["brand_id"], name: "index_normalized_import_items_on_brand_id"
     t.index ["import_batch_id"], name: "index_normalized_import_items_on_import_batch_id"
@@ -262,6 +264,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.integer "rows_count", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "out_of_market", default: false, null: false
     t.index ["organization_id"], name: "index_review_decisions_on_organization_id"
     t.index ["product_family_id"], name: "index_review_decisions_on_product_family_id"
     t.index ["user_id"], name: "index_review_decisions_on_user_id"
