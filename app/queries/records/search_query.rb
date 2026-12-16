@@ -48,6 +48,7 @@ module Records
         scope = scope.where(supplier_name: filter.supplier) if filter.supplier.present?
         scope = scope.where(origin_country: filter.country) if filter.country.present?
         scope = scope.where(tariff_code: filter.tariff_code) if filter.tariff_code.present?
+        scope = scope.where(out_of_market: false) if filter.hide_out_of_market?
         scope
       end
 

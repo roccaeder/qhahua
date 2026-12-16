@@ -1,0 +1,20 @@
+{
+  "description": "El filtro de Registros se aplica en Ruby (pantalla) y en Python (Excel). Los dos lados cargan estas filas en una empresa con una subcategoría y deben devolver, para cada caso, exactamente las mismas filas en el mismo orden. Cada fila se reconoce por su descripción (ref). En un filtro, \"@family\" se reemplaza por el id de la subcategoría creada.",
+  "rows": [
+    { "ref": "A", "declared_on": "2026-03-05", "supplier_name": "Proveedor Uno", "origin_country": "CHINA", "tariff_code": "9617001000", "classified": true, "out_of_market": false },
+    { "ref": "B", "declared_on": "2026-02-10", "supplier_name": "Proveedor Dos", "origin_country": "VIETNAM", "tariff_code": "3924109000", "classified": false, "out_of_market": false },
+    { "ref": "C", "declared_on": "2026-02-01", "supplier_name": "Proveedor Uno", "origin_country": "VIETNAM", "tariff_code": "9617001000", "classified": true, "out_of_market": true },
+    { "ref": "D", "declared_on": "2026-01-15", "supplier_name": "Proveedor Tres", "origin_country": "CHINA", "tariff_code": "3924109000", "classified": true, "out_of_market": false },
+    { "ref": "E", "declared_on": null, "supplier_name": "Proveedor Uno", "origin_country": "CHINA", "tariff_code": "9617001000", "classified": false, "out_of_market": false }
+  ],
+  "cases": [
+    { "name": "sin filtro: de la más reciente a la más antigua, sin fecha al final", "filter": {}, "expected": ["A", "B", "C", "D", "E"] },
+    { "name": "subcategoría", "filter": { "family_id": "@family" }, "expected": ["A", "C", "D"] },
+    { "name": "rango de fechas (una fila sin fecha no entra)", "filter": { "from": "2026-02-01", "to": "2026-02-28" }, "expected": ["B", "C"] },
+    { "name": "proveedor exacto", "filter": { "supplier": "Proveedor Uno" }, "expected": ["A", "C", "E"] },
+    { "name": "país", "filter": { "country": "CHINA" }, "expected": ["A", "D", "E"] },
+    { "name": "partida", "filter": { "tariff_code": "9617001000" }, "expected": ["A", "C", "E"] },
+    { "name": "ocultar fuera de mercado", "filter": { "hide_out_of_market": "1" }, "expected": ["A", "B", "D", "E"] },
+    { "name": "varios a la vez", "filter": { "supplier": "Proveedor Uno", "family_id": "@family", "hide_out_of_market": "1" }, "expected": ["A"] }
+  ]
+}
