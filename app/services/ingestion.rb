@@ -14,4 +14,13 @@ module Ingestion
   def register_batch(organization:, user:, blob:)
     Current.set(organization: organization) { RegisterBatch.new.call(user: user, blob: blob) }
   end
+
+  # Vuelve a clasificar las filas ya cargadas de la empresa (por ejemplo,
+  # después de una decisión de la revisión), sin releer los Excel.
+  #
+  #   Ingestion.reapply(organization: org)
+  #   # => Result.ok(pipeline_job)
+  def reapply(organization:)
+    Current.set(organization: organization) { EnqueueReapply.new.call }
+  end
 end
