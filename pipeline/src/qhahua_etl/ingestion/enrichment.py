@@ -1,7 +1,8 @@
 """Completa las filas leídas del Excel antes de cargarlas.
 
 Funciones puras sobre el DataFrame de veritrade.type_rows:
-- atributos (capacidad, material, marca) y clasificación de la descripción;
+- atributos (capacidad, material, marca) y clasificación de la descripción,
+  con el grupo de las que ninguna regla reconoce;
 - mes del periodo y costo puesto unitario;
 - precio atípico dentro de cada familia y unidad.
 
@@ -15,8 +16,13 @@ from statistics import median
 
 import polars as pl
 
-from qhahua_etl.catalog.classification import Classification, Classifier
+from qhahua_etl.catalog.classification import (
+    Classification,
+    Classifier,
+    ReviewReason,
+)
 from qhahua_etl.catalog.extraction import AttributeExtractor, ExtractedAttributes
+from qhahua_etl.catalog.grouping import Group, group_descriptions
 from qhahua_etl.catalog.models import Catalog
 from qhahua_etl.ingestion.veritrade import DECIMAL_TYPE
 
@@ -52,6 +58,7 @@ DESCRIBED_SCHEMA = pl.Schema(
         "classification_method": pl.String(),
         "review_reason": pl.String(),
         "candidate_family_ids": pl.List(pl.Int64()),
+        "description_group": pl.String(),
     }
 )
 
@@ -71,14 +78,26 @@ def describe(rows: pl.DataFrame, catalog: Catalog) -> pl.DataFrame:
     """Agrega atributos y clasificación según la descripción comercial.
 
     Cada descripción distinta se procesa una vez: en un lote se repiten mucho.
+    Las que ninguna regla clasifica se agrupan con las parecidas.
     """
     classifier = Classifier.for_catalog(catalog)
     extractor = AttributeExtractor(catalog)
     key = pl.col(DESCRIPTION).fill_null("")
-    descriptions = rows.select(key).unique().to_series().to_list()
+    descriptions = rows.select(key).unique().to_series().sort().to_list()
+    classifications = {text: classifier.classify(text) for text in descriptions}
+    groups = group_descriptions(
+        [
+            text
+            for text, classification in classifications.items()
+            if classification.review_reason is ReviewReason.UNCLASSIFIED
+        ],
+        catalog,
+    )
     described = pl.DataFrame(
         [
-            _describe_one(text, classifier.classify(text), extractor.extract(text))
+            _describe_one(
+                text, classifications[text], extractor.extract(text), groups.get(text)
+            )
             for text in descriptions
         ],
         schema=DESCRIBED_SCHEMA,
@@ -97,8 +116,13 @@ def describe(rows: pl.DataFrame, catalog: Catalog) -> pl.DataFrame:
 
 
 def _describe_one(
-    text: str, classification: Classification, attributes: ExtractedAttributes
+    text: str,
+    classification: Classification,
+    attributes: ExtractedAttributes,
+    group: Group | None,
 ) -> DescribedRow:
+    if group is not None:
+        classification = group.classification()
     return (
         text,
         attributes.capacity_ml,
@@ -110,6 +134,7 @@ def _describe_one(
         classification.method,
         classification.review_reason,
         sorted(classification.candidate_family_ids),
+        group.label if group is not None else None,
     )
 
 
