@@ -30,6 +30,14 @@ TOP_ROWS: list[list[str | None]] = [
     ["Partida Aduanera", "Descripcion de la Partida Aduanera"],
 ]
 
+DESCRIPTIONS_ALLOWED_EMPTY = (
+    "Descripcion de la Partida Aduanera",
+    "Descripcion2",
+    "Descripcion3",
+    "Descripcion4",
+    "Descripcion5",
+)
+
 
 # ── Cabecera ──────────────────────────────────────────────────────────────
 
@@ -125,7 +133,8 @@ def test_accepts_dates_written_by_hand() -> None:
             "no es una partida de 10 dígitos",
             "3926.90.90",
         ),
-        ("Importador", "   ", "falta", None),
+        ("Descripcion Comercial", "   ", "falta", None),
+        ("U$ FOB Tot", None, "falta", None),
         ("Qty 1", None, "falta", None),
         ("Kg Bruto", " catorce ", "no es un número", "catorce"),
         ("ETA", "mañana", "no es una fecha", "mañana"),
@@ -161,6 +170,26 @@ def test_optional_empty_cells_are_not_errors() -> None:
     assert errors_of(rows) == [[]]
 
 
+def test_required_descriptions_may_be_empty() -> None:
+    empty = dict.fromkeys(DESCRIPTIONS_ALLOWED_EMPTY, " \x00 ")
+
+    rows = type_rows(sheet(VALID_TEXT | empty), columns_row=5)
+
+    assert errors_of(rows) == [[]]
+
+
+def test_a_file_with_only_the_required_columns_is_read() -> None:
+    headers = [column.header for column in COLUMNS if column.required]
+
+    rows = type_rows(sheet(VALID_TEXT, headers=headers), columns_row=5)
+
+    row = rows.row(0, named=True)
+    assert row["fob_usd"] == Decimal("106.43")
+    assert row["declared_on"] is None
+    assert row["cif_usd"] is None
+    assert row["errors"] == []
+
+
 def test_a_row_can_have_several_errors() -> None:
     bad = VALID_TEXT | {"Fecha": "x", "U$ FOB Tot": "y"}
 
@@ -180,11 +209,25 @@ def test_a_missing_optional_column_becomes_empty() -> None:
     ]
 
 
+def test_the_required_columns_are_price_and_descriptions() -> None:
+    required = {column.header for column in COLUMNS if column.required}
+
+    assert required == {
+        "Partida Aduanera",
+        "Qty 1",
+        "U$ FOB Tot",
+        "Descripcion Comercial",
+        *DESCRIPTIONS_ALLOWED_EMPTY,
+    }
+
+
 def test_a_missing_required_column_rejects_the_file() -> None:
-    headers = [h for h in HEADERS if h not in ("Fecha", "U$ CIF Tot")]
+    headers = [h for h in HEADERS if h not in ("U$ FOB Tot", "Descripcion3")]
 
     with pytest.raises(
-        NotAVeritradeFile, match="Fecha, U\\$ CIF Tot. Expórtalo de nuevo"
+        NotAVeritradeFile,
+        match="U\\$ FOB Tot, Descripcion3. Expórtalo de nuevo desde Veritrade"
+        " incluyendo esas columnas",
     ):
         type_rows(sheet(VALID_TEXT, headers=headers), columns_row=5)
 

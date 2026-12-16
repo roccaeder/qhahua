@@ -151,33 +151,45 @@ class Column:
     header: str  # Como viene en el Excel.
     name: str  # Como se llama aquí y en la base.
     kind: Kind = Kind.TEXT
+    # Sin la columna, el archivo se rechaza.
     required: bool = False
+    # Una celda vacía de una columna obligatoria no es error: las descripciones
+    # secundarias se exigen porque de ellas sale la categoría, pero muchas
+    # filas las traen vacías.
+    allow_empty: bool = False
 
 
+# Obligatorias: lo que hace falta para el precio (partida, cantidad y FOB) y
+# para clasificar (las descripciones). Las demás se guardan si vienen.
 # Las 8 columnas de precio unitario (U$ FOB Und 1 … U$ (CIF + Imp) Und 2) no
 # se leen: se calculan de los totales y las cantidades.
 COLUMNS: tuple[Column, ...] = (
     Column("Partida Aduanera", "tariff_code", Kind.TARIFF_CODE, required=True),
-    Column("Descripcion de la Partida Aduanera", "tariff_description"),
+    Column(
+        "Descripcion de la Partida Aduanera",
+        "tariff_description",
+        required=True,
+        allow_empty=True,
+    ),
     Column("Aduana", "customs_office"),
     Column("DUA / DAM", "declaration_number"),
-    Column("Fecha", "declared_on", Kind.DATE, required=True),
+    Column("Fecha", "declared_on", Kind.DATE),
     Column("ETA", "arrives_on", Kind.DATE),
     Column("Manifiesto Nr.", "manifest_number"),
     Column("Cod. Tributario", "importer_tax_id"),
-    Column("Importador", "importer_name", required=True),
+    Column("Importador", "importer_name"),
     Column("Embarcador / Exportador", "supplier_name"),
     Column("Kg Bruto", "gross_weight_kg", Kind.DECIMAL),
     Column("Kg Neto", "net_weight_kg", Kind.DECIMAL),
     Column("Qty 1", "quantity_1", Kind.DECIMAL, required=True),
-    Column("Und 1", "unit_1", required=True),
+    Column("Und 1", "unit_1"),
     Column("Qty 2", "quantity_2", Kind.DECIMAL),
     Column("Und 2", "unit_2"),
     Column("U$ FOB Tot", "fob_usd", Kind.DECIMAL, required=True),
     Column("U$ Flete Tot", "freight_usd", Kind.DECIMAL),
     Column("U$ CFR Tot", "cfr_usd", Kind.DECIMAL),
     Column("U$ Seguro Tot", "insurance_usd", Kind.DECIMAL),
-    Column("U$ CIF Tot", "cif_usd", Kind.DECIMAL, required=True),
+    Column("U$ CIF Tot", "cif_usd", Kind.DECIMAL),
     Column("Pais de Origen", "origin_country"),
     Column("Pais de Compra", "purchase_country"),
     Column("Puerto de Embarque", "loading_port"),
@@ -197,10 +209,10 @@ COLUMNS: tuple[Column, ...] = (
     Column("AntiDumping", "antidumping_usd", Kind.DECIMAL),
     Column("Fecha Embarque", "shipped_on", Kind.DATE),
     Column("Descripcion1", "description_1"),
-    Column("Descripcion2", "description_2"),
-    Column("Descripcion3", "description_3"),
-    Column("Descripcion4", "description_4"),
-    Column("Descripcion5", "description_5"),
+    Column("Descripcion2", "description_2", required=True, allow_empty=True),
+    Column("Descripcion3", "description_3", required=True, allow_empty=True),
+    Column("Descripcion4", "description_4", required=True, allow_empty=True),
+    Column("Descripcion5", "description_5", required=True, allow_empty=True),
     Column("Naviera", "shipping_line"),
     Column("Agente Carga(Origen)", "origin_freight_agent"),
     Column("Agente Carga(Destino)", "destination_freight_agent"),
@@ -288,7 +300,7 @@ def type_rows(raw: pl.DataFrame, columns_row: int) -> pl.DataFrame:
     if missing:
         raise NotAVeritradeFile(
             f"Al archivo le faltan las columnas {', '.join(missing)}. Expórtalo de"
-            " nuevo desde Veritrade con todas las columnas."
+            " nuevo desde Veritrade incluyendo esas columnas."
         )
 
     text = raw.select(_clean_text(column, raw.columns) for column in COLUMNS)
@@ -334,8 +346,12 @@ def _convert(column: Column) -> pl.Expr:
             return pl.when(value.str.contains(TARIFF_CODE_PATTERN)).then(value)
 
 
+def _must_have_value(column: Column) -> bool:
+    return column.required and not column.allow_empty
+
+
 def _can_fail(column: Column) -> bool:
-    return column.required or column.kind != Kind.TEXT
+    return _must_have_value(column) or column.kind != Kind.TEXT
 
 
 def _error(column: Column) -> pl.Expr:
@@ -345,7 +361,7 @@ def _error(column: Column) -> pl.Expr:
     sabe qué corregir en el Excel.
     """
     value = pl.col(column.name)
-    if_empty = MISSING if column.required else None
+    if_empty = MISSING if _must_have_value(column) else None
     problem = (
         pl.when(value.is_null())
         .then(pl.lit(if_empty, dtype=pl.String))
