@@ -10,10 +10,12 @@ module Records
     include ActiveModel::Model
     include ActiveModel::Attributes
 
-    KEYS = %w[family_id from to supplier country tariff_code].freeze
+    KEYS = %w[family_id from to supplier country tariff_code hide_out_of_market].freeze
     DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
     TARIFF_CODE_FORMAT = /\A\d{10}\z/
     ID_FORMAT = /\A[1-9]\d*\z/
+    # Una casilla: "1" si está marcada.
+    CHECKED = "1".freeze
 
     # Todo llega como texto desde la URL; se guarda tal cual para poder
     # devolverlo igual en to_params y mostrarlo en el formulario.
@@ -21,6 +23,7 @@ module Records
 
     validates :family_id, format: { with: ID_FORMAT }, allow_blank: true
     validates :tariff_code, format: { with: TARIFF_CODE_FORMAT }, allow_blank: true
+    validates :hide_out_of_market, inclusion: { in: [ CHECKED ] }, allow_blank: true
     validate :dates_are_dates
     validate :from_before_to
 
@@ -34,6 +37,8 @@ module Records
     end
 
     def empty? = to_params.empty?
+
+    def hide_out_of_market? = hide_out_of_market == CHECKED
 
     def from_date = parse_date(from)
     def to_date = parse_date(to)
