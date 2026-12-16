@@ -19,7 +19,7 @@ Siete módulos: Shared, Identity, Catalog, Ingestion, Records, Review, Exports y
 
 - Simulador "desde góndola" (PVP → Target FOB): requiere precios retail, que aún no existen.
 - Scraping de tiendas y ventas del ERP (módulos futuros).
-- Clasificación por modelo de ML: el MVP usa reglas y similitud de texto, y deja la estrategia preparada.
+- Nombres de grupo con IA (LLM): después de la Parte 5 y solo como último recurso, si la medición de precisión (#94) lo justifica. El agrupamiento con `scikit-learn` sí está dentro del alcance (#90).
 - `packwerk` (solo cuando crezca el equipo).
 
 ## Principios que aplican a toda la epic
@@ -66,7 +66,7 @@ Las historias de Shared se trabajan **justo antes de que alguien las use**, no t
 | 2 | F2 Catalog | Taxonomía, atributos de producto, importadores, proveedores, reglas y clasificación |
 | 3 | SH-01, F3 Ingestion, CA-02 | Subir el Excel y verlo procesarse |
 | 4 | SH-03, F4 Records, F6 Exports | Lista completa y descarga |
-| 5 | F5 Review | Cola de revisión |
+| 5 | F5 Clasificación y revisión | Grupos sugeridos y revisión por grupo con memoria |
 | 6 | F7 Analytics, transversales | Gráficos, simulador y despliegue |
 
 Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimación inicial, se ajusta al refinar).
@@ -159,6 +159,7 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 - Cada empresa tiene su propia taxonomía; la ven y gestionan owner y admin.
 - Todo por organización.
 - **Aceptación:** cada nivel se administra en su pantalla; no se puede borrar un nodo con hijos o registros asociados.
+- **Cambio (#89):** en la interfaz los niveles se llaman **Segmento › Categoría › Subcategoría**; en el código y en las tablas siguen siendo `categories` › `subcategories` › `product_families`.
 
 ### CA-02 · Importadores, proveedores canónicos y alias · M
 - `importers` (RUC único por organización), `canonical_suppliers`, `supplier_aliases` (`raw_name`, `similarity_score`, `review_status`).
@@ -176,6 +177,7 @@ Issues de la parte, en orden: CA-01 (#37), CA-06 (#38), CA-03 (#40), CA-04 (#41)
 - **Ninguna fila se descarta:** no hay lista de exclusión ni "fuera de mercado". Un producto distinto (por ejemplo, una hielera) recibe su propia categoría. Las filas que ninguna regla clasifica quedan **sin clasificar** y se resuelven en la revisión.
 - El origen de la regla y `Catalog.add_rule` llegan con Review (Parte 5). `Catalog.merge_suppliers` no se construye (ver CA-02).
 - **Aceptación:** una regla siempre lleva a una familia de la misma empresa; "Termo" y "TÉRMO" no se registran dos veces.
+- **Cambio (15-dic-2026):** "fuera de mercado" vuelve como **marca**, no como exclusión: la fila sigue clasificada y cuenta en los totales (#92).
 
 ### CA-04 · Repository para Python · M
 - **Patrón:** Repository. `qhahua_etl/catalog/repository.py` lee reglas, materiales y marcas con SQL, sin conocer Active Record, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
@@ -293,32 +295,33 @@ Decisiones del 8-dic-2026, contra la sobreingeniería: un solo lector de Veritra
 
 ---
 
-## F5 · Review (análisis manual)
+## F5 · Clasificación y revisión
 
-### RV-01 · Cola de revisión · M
-- Lista ordenada por **valor FOB** (decisión del 7-dic-2026): primero lo que más pesa en el análisis. Cada ítem con el texto original y 3 sugerencias.
-- **Aplicar a descripciones similares** y **crear una categoría desde la revisión** (ninguna fila se descarta: un producto nuevo recibe su categoría).
-- Atajos de teclado (Stimulus `review_shortcuts`).
-- Incluye avisar que un lote terminó (`ingestion.batch_completed`, movido desde IN-05): el lote lo cierra el worker de Python, que no puede publicar en el `EventBus` de Rails. Por ejemplo, Rails puede escuchar un `NOTIFY` de Postgres, o Review puede crear sus ítems al consultarlos.
-- **Aceptación:** se puede revisar un ítem completo solo con el teclado.
+Replanteada el 15-dic-2026 con el export reducido de Veritrade: con un catálogo nuevo, las reglas no clasifican casi nada (1.100 de 1.100 filas sin clasificar), y revisar fila por fila es inviable. La clasificación ahora **descubre grupos** de descripciones parecidas y la revisión decide **por grupo**. Reemplaza RV-01 a RV-04.
 
-### RV-02 · Comandos de decisión · L
-- **Patrón:** Command. `AcceptSuggestion`, `Reclassify`, `MergeSupplier` y `FixUnit`, registrados en `Review::COMMANDS`.
-- Fachada `Review.decide(item:, command:, params:)`: ejecuta, guarda `review_decisions` (auditable) y publica `review.decided`.
-- Cada decisión crea su regla en Catalog con `Catalog.add_rule`.
-- **Aceptación:** agregar un comando nuevo no modifica los existentes; tests por comando.
+- **Ninguna fila se pierde:** cada una termina clasificada, sugerida o en revisión, con su método.
+- **Orden de las estrategias:** memoria (decisiones de personas) → reglas → similitud → grupos. Lo decidido por una persona nunca lo pisa el proceso automático.
+- **Python primero:** `scikit-learn` para agrupar; la IA queda como último recurso (etapa D, sin issue).
+- **Niveles:** se mantienen tres (Segmento › Categoría › Subcategoría en la interfaz). Capacidad, material y marca son atributos de cada fila.
 
-### RV-03 · Deshacer una decisión · M
-- `reverted_at` en `review_decisions`; deshacer revierte la regla y vuelve a encolar la reclasificación.
-- **Aceptación:** deshacer y rehacer deja los datos como estaban.
+| Etapa | Issue | Historia | Tamaño |
+| --- | --- | --- | --- |
+| A | #89 | Limpieza y atributos: `N/A` como vacío, capacidad sin confundirla con peso, medidas ni códigos, nombres de los niveles | S |
+| B | #90 | Agrupar lo que nadie clasificó: TF-IDF y clustering jerárquico coseno (umbral 0,80); compara con el catálogo antes de proponer una categoría nueva | L |
+| C1 | #91 | Pantalla "Calidad y revisión" por grupo, ordenada por FOB; memoria por descripción; reclasificación (`reapply`) sin releer el Excel | L |
+| C2 | #92 | Crear y renombrar categorías desde la revisión (por ID); marca "fuera de mercado" | M |
+| C3 | #93 | Fusionar y separar grupos; reglas con aviso de impacto y bloqueo de palabras genéricas solas | M |
+| C4 | #94 | Deshacer decisiones con su historial; medir la precisión con 200 filas etiquetadas (local) | M |
+| D | — | Nombres de grupo con IA: solo si la precisión de C4 lo justifica | — |
 
-### RV-04 · Reclasificación automática · M
-- Suscriptor de `review.decided` que encola `reapply_rules`; Python reclasifica desde el Parquet, sin releer el Excel.
-- **Aceptación:** tras una decisión, los registros afectados cambian de familia sin intervención manual.
+- **Pendiente de RV-01:** avisar que un lote terminó (`ingestion.batch_completed`). El lote lo cierra el worker de Python, que no puede publicar en el `EventBus` de Rails; se resuelve en #91 si la pantalla lo necesita.
+- **Datos reales:** el Excel de prueba no va al repo (es público). Las pruebas con ese archivo se corren en local; el CI usa archivos inventados.
 
 ---
 
 ## F6 · Exports (descarga de Excel)
+
+En GitHub: #80 (EX-01 a EX-03). **Se hace después de #92**, para que el Excel salga con segmento, categoría y subcategoría, el método de clasificación y la marca de fuera de mercado.
 
 ### EX-01 · Pedido de exportación · M
 - **Patrón:** Command asíncrono. `Exports.request(kind:, filter:)` crea `export_requests` en `queued` y un `pipeline_jobs` de tipo `export`.
