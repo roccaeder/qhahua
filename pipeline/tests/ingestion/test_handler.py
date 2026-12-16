@@ -52,6 +52,9 @@ class FakeFiles:
     def local_path(self, key: str) -> Iterator[Path]:
         yield self.files[key]
 
+    def store(self, key: str, source: Path) -> None:
+        self.files[key] = source
+
 
 class FakeCatalogs:
     def __init__(self) -> None:

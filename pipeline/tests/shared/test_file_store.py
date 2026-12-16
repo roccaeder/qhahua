@@ -24,3 +24,13 @@ def test_a_missing_file_is_a_permanent_error(tmp_path: Path) -> None:
         pass
 
     assert issubclass(MissingFile, PermanentError)
+
+
+def test_stores_a_copy_where_active_storage_disk_serves_it(tmp_path: Path) -> None:
+    source = tmp_path / "registros.xlsx"
+    source.write_bytes(b"excel")
+    store: FileStore = DiskFileStore(tmp_path / "storage")
+
+    store.store("abcdef123", source)
+
+    assert (tmp_path / "storage" / "ab" / "cd" / "abcdef123").read_bytes() == b"excel"
