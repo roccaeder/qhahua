@@ -1,5 +1,7 @@
+import pytest
+
 from qhahua_etl.catalog import Brand, Catalog, Family, Method, ReviewReason, Rule
-from qhahua_etl.catalog.grouping import Group, group_descriptions
+from qhahua_etl.catalog.grouping import Group, group_descriptions, word_key
 
 EMPTY_CATALOG = Catalog((), (), ())
 
@@ -86,6 +88,57 @@ def test_two_groups_never_share_a_name() -> None:
     groups = group_descriptions(descriptions, EMPTY_CATALOG, group_similarity=0.99)
 
     assert len({group.label for group in groups.values()}) == 2
+
+
+@pytest.mark.parametrize(
+    ("plural", "singular"),
+    [
+        ("envases", "envase"),
+        ("cajas", "caja"),
+        ("contenedores", "contenedor"),
+        ("tapones", "tapon"),
+        ("descartables", "descartable"),
+        ("bandejas", "bandeja"),
+    ],
+)
+def test_singular_and_plural_compare_the_same(plural: str, singular: str) -> None:
+    assert word_key(plural) == word_key(singular)
+
+
+@pytest.mark.parametrize("word", ["virus", "express", "chasis", "mes", "tres"])
+def test_words_that_are_not_plurals_stay_as_they_are(word: str) -> None:
+    assert word_key(word) == word
+
+
+def test_singular_and_plural_fall_in_the_same_group() -> None:
+    descriptions = ["ENVASES DESCARTABLES, PARA COMIDA", "ENVASE DESCARTABLE, 500ML"]
+
+    groups = group_descriptions([*descriptions, *ALIGNERS], EMPTY_CATALOG)
+
+    assert len(labels_of(groups, descriptions)) == 1
+
+
+def test_the_name_uses_the_original_word_not_the_compared_form() -> None:
+    descriptions = ["DESCARTABLES ENVASES", "DESCARTABLES ENVASES X", "DESCARTABLE"]
+
+    groups = group_descriptions(descriptions, EMPTY_CATALOG)
+
+    assert "descartables" in groups[descriptions[0]].label.split()
+
+
+def test_written_measures_and_plastic_do_not_separate_or_name_a_group() -> None:
+    descriptions = [
+        "CAJA ORGANIZADORA 30 LTS, TAPA",
+        "CAJA ORGANIZADORA, TAPA",
+        "CAJAS ORGANIZADORAS PLASTICAS 500 GRAMOS",
+    ]
+
+    groups = group_descriptions([*descriptions, *ALIGNERS], EMPTY_CATALOG)
+
+    assert len(labels_of(groups, descriptions)) == 1
+    assert not {"lts", "gramos", "plasticas"} & set(
+        groups[descriptions[0]].label.split()
+    )
 
 
 class TestAgainstTheCatalog:
