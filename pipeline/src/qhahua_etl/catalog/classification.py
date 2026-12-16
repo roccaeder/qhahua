@@ -27,11 +27,15 @@ _SIMILARITY_CACHE_SIZE = 100_000
 class Method(StrEnum):
     RULE = "rule"
     SIMILARITY = "similarity"
+    # Agrupada con descripciones parecidas (grouping.py).
+    GROUP = "group"
 
 
 class ReviewReason(StrEnum):
     AMBIGUOUS = "ambiguous"
     UNCLASSIFIED = "unclassified"
+    # Su grupo se parece a una familia, pero no lo bastante para asignarla.
+    SUGGESTED = "suggested"
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,6 +13,7 @@ dependencies = [
     "jsonschema>=4.26.0",
     "polars>=2.2.0",
     "psycopg[binary]>=3.3.9",
+    "scikit-learn>=1.10.0",
 ]
 
 [project.scripts]
@@ -42,6 +43,12 @@ files = ["src", "tests"]
 # xlsxwriter no publica tipos; solo lo usan los tests para generar Excel.
 [[tool.mypy.overrides]]
 module = ["xlsxwriter", "xlsxwriter.*"]
+ignore_missing_imports = true
+
+# scikit-learn no publica tipos; solo lo usa catalog/grouping.py, que tipa
+# lo que entra y sale.
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.ruff.lint]
