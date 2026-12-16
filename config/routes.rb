@@ -44,6 +44,13 @@ Rails.application.routes.draw do
     resources :records, only: :index
   end
 
+  # Un grupo se identifica por su nombre (?name=…): no tiene tabla propia.
+  scope "/o/:slug/review", module: :review, as: :review do
+    get "/", to: "groups#index", as: :groups
+    get "/group", to: "groups#show", as: :group
+    resources :decisions, only: :create
+  end
+
   # Tras el login: redirige a la empresa por defecto del usuario.
   root "identity/home#show"
 end

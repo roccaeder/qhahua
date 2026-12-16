@@ -12,16 +12,17 @@ class NavigationTest < ActionDispatch::IntegrationTest
 
     get import_batches_path("acme")
 
-    %w[review market analysis].each do |key|
+    %w[market analysis].each do |key|
       assert_select "#sidebar span", text: /#{I18n.t("navigation.items.#{key}")}/
       assert_select "#sidebar a", text: /#{I18n.t("navigation.items.#{key}")}/, count: 0
     end
-    assert_select "#sidebar em", text: I18n.t("navigation.soon"), count: 3
+    assert_select "#sidebar em", text: I18n.t("navigation.soon"), count: 2
     # Las que funcionan primero; las que vienen, juntas al final.
     assert_equal I18n.t("navigation.sections.upcoming"), css_select("#sidebar nav h2").last.text
-    assert_select "#sidebar nav > div:last-child span", count: 3
+    assert_select "#sidebar nav > div:last-child span", count: 2
     assert_select "#sidebar h2", text: I18n.t("navigation.sections.intelligence"), count: 0
     assert_select "#sidebar a[href='#{import_batches_path("acme")}']", text: /#{I18n.t("navigation.items.upload")}/
+    assert_select "#sidebar a[href='#{review_groups_path("acme")}']", text: /#{I18n.t("navigation.items.review")}/
     assert_select "#sidebar a[href='#{members_path("acme")}']"
     assert_select "#sidebar p", users(:one).email_address
     assert_select "#sidebar form[action='#{session_path}'] button", I18n.t("navigation.sign_out")

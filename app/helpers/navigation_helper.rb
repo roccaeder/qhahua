@@ -10,7 +10,7 @@ module NavigationHelper
       data: [
         Item.new(:upload, :upload, import_batches_path(Current.organization)),
         Item.new(:records, :records, records_path(Current.organization)),
-        Item.new(:review, :review, nil)
+        Item.new(:review, :review, review_groups_path(Current.organization))
       ],
       intelligence: [ Item.new(:market, :market, nil), Item.new(:analysis, :analysis, nil) ],
       catalog: catalog_items,

@@ -44,6 +44,8 @@ es:
         name: "Palabras clave"
         product_family: "Subcategoría"
         product_family_id: "Subcategoría"
+      review/review_decision:
+        product_family_id: "Subcategoría"
       ingestion/import_batch:
         status: "Estado"
         uploaded_by: "Subido por"
@@ -310,6 +312,38 @@ es:
         pagination: "Páginas"
         first_page: "Volver al inicio"
         next_page: "Siguientes"
+
+  review:
+    groups:
+      new_group: "Nueva"
+      index:
+        title: "Calidad y revisión"
+        subtitle: "Las descripciones que ninguna regla reconoce, agrupadas. Empieza por las que más pesan en FOB."
+        empty: "No hay grupos por revisar."
+        groups: "Grupos por revisar"
+        group: "Grupo"
+        suggestion: "Sugerencia"
+        rows: "Filas"
+        fob: "FOB"
+        review: "Revisar"
+      show:
+        subtitle: "%{rows} filas · %{fob} FOB"
+        resolved: "Ese grupo ya no tiene filas por revisar."
+        examples: "Descripciones con más FOB"
+        description: "Descripción comercial"
+        no_description: "(sin descripción)"
+        assign: "Asignar a una subcategoría"
+        suggestion: "Sugerencia:"
+        remembered: "Se recuerda para las próximas cargas: estas descripciones se clasificarán solas."
+        submit: "Asignar"
+        not_allowed: "Solo owner, admin o analyst pueden asignar grupos."
+        no_families: "Todavía no hay subcategorías en el catálogo. Crea primero la que corresponde a este grupo."
+        create_family: "Crear subcategoría"
+    decisions:
+      create:
+        assigned: "«%{group}» quedó asignado. Sus filas se reclasifican en unos segundos."
+        unknown_family: "Elige una subcategoría del catálogo."
+        group_not_found: "Ese grupo ya no tiene filas por revisar."
 
   ingestion:
     statuses:
