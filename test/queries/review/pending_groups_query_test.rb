@@ -1,0 +1,89 @@
+require "test_helper"
+
+class Review::PendingGroupsQueryTest < ActiveSupport::TestCase
+  setup do
+    @organization = identity_organizations(:acme)
+    Current.organization = @organization
+    @batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "revision==")
+    @family = Catalog::Category.create!(name: "Hogar").subcategories.create!(name: "Cajas")
+      .product_families.create!(name: "Organizadoras", unit: Catalog::Unit.create!(name: "Unidad", symbol: "u"))
+    @query = Review::PendingGroupsQuery.new
+  end
+
+  teardown { Current.reset }
+
+  test "lists the pending groups from most to least FOB" do
+    item("caja organizadora", "CAJA ORGANIZADORA, 30L", fob: 100)
+    item("caja organizadora", "CAJA ORGANIZADORA, 12L", fob: 50)
+    item("alineador", "ALINEADOR DENTAL", fob: 900)
+
+    groups = @query.call
+
+    assert_equal [ "alineador", "caja organizadora" ], groups.map(&:name)
+    assert_equal [ 1, 2 ], groups.map(&:rows_count)
+    assert_equal BigDecimal(150), groups.last.fob_usd
+  end
+
+  test "a suggested group carries its family and confidence" do
+    item("caja organizadora", "CAJA ORGANIZADORA", review_reason: "suggested",
+      candidate_family_ids: [ @family.id ], classification_confidence: 0.72)
+
+    group = @query.find("caja organizadora")
+
+    assert_equal @family.id, group.suggested_family_id
+    assert_equal BigDecimal("0.72"), group.confidence
+  end
+
+  test "a new group has no suggestion" do
+    item("alineador", "ALINEADOR DENTAL")
+
+    assert_nil @query.find("alineador").suggested_family_id
+  end
+
+  test "classified rows and rows without a group are not pending" do
+    item("caja organizadora", "CAJA", product_family_id: @family.id, review_reason: nil)
+    item(nil, "SIN GRUPO")
+
+    assert_empty @query.call
+  end
+
+  test "a decided description leaves the queue before the worker reclassifies it" do
+    item("caja organizadora", "CAJA ORGANIZADORA, 30L")
+    item("caja organizadora", "CAJA ORGANIZADORA, 12L")
+    Review::DescriptionDecision.create!(description: "CAJA ORGANIZADORA, 30L", product_family_id: @family.id,
+      decided_by: users(:one))
+
+    assert_equal [ "CAJA ORGANIZADORA, 12L" ], @query.descriptions("caja organizadora")
+    assert_equal 1, @query.rows_count("caja organizadora")
+  end
+
+  test "an empty description is remembered as an empty text" do
+    item("sin descripción", nil)
+
+    assert_equal [ "" ], @query.descriptions("sin descripción")
+  end
+
+  test "examples are the descriptions with most FOB, at most five" do
+    7.times { |i| item("caja", "CAJA #{i}", fob: i) }
+
+    examples = @query.examples("caja")
+
+    assert_equal Review::PendingGroupsQuery::EXAMPLES, examples.size
+    assert_equal "CAJA 6", examples.first.description
+  end
+
+  test "another organization's groups are not listed" do
+    item("alineador", "ALINEADOR DENTAL")
+
+    Current.set(organization: identity_organizations(:globex)) do
+      assert_empty Review::PendingGroupsQuery.new.call
+    end
+  end
+
+  private
+    def item(group, description, fob: 10, **attributes)
+      Ingestion::NormalizedImportItem.create!(import_batch: @batch, excel_row: Ingestion::NormalizedImportItem.unscoped.count + 7,
+        description_group: group, commercial_description: description, fob_usd: fob,
+        classification_method: group && "group", review_reason: "unclassified", **attributes)
+    end
+end
