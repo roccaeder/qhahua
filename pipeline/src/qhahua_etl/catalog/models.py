@@ -30,7 +30,20 @@ class Brand:
 
 
 @dataclass(frozen=True, slots=True)
+class Family:
+    """Una subcategoría (en la interfaz) y el nombre de su categoría.
+
+    `name` es "Categoría Subcategoría": sirve para comparar un grupo de
+    descripciones con lo que ya existe en el catálogo.
+    """
+
+    id: int
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class Catalog:
     rules: tuple[Rule, ...]
     materials: tuple[Material, ...]
     brands: tuple[Brand, ...]
+    families: tuple[Family, ...] = ()

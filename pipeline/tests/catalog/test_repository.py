@@ -4,6 +4,7 @@ from qhahua_etl.catalog import (
     Brand,
     Catalog,
     CatalogRepository,
+    Family,
     Material,
     PostgresCatalogRepository,
     Rule,
@@ -29,6 +30,7 @@ def test_loads_rules_materials_and_brands_of_the_organization(
         rules=(Rule("termo", termo), Rule("termo de comida", termo)),
         materials=(Material(steel, "Acero inoxidable"), Material(glass, "Vidrio")),
         brands=(Brand(kallpa, "Kallpa"),),
+        families=(Family(termo, "Sub Termo Termo"),),
     )
 
 
@@ -49,6 +51,7 @@ def test_an_organization_never_sees_another_organizations_catalog(
     assert [rule.keywords for rule in catalog.rules] == ["termo"]
     assert [material.name for material in catalog.materials] == ["Vidrio"]
     assert [brand.name for brand in catalog.brands] == ["Kallpa"]
+    assert [family.name for family in catalog.families] == ["Sub Termo Termo"]
 
 
 def test_an_organization_without_catalog_gets_it_empty(

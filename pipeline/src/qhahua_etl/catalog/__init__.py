@@ -17,7 +17,7 @@ from qhahua_etl.catalog.extraction import (
     AttributeExtractor,
     ExtractedAttributes,
 )
-from qhahua_etl.catalog.models import Brand, Catalog, Material, Rule
+from qhahua_etl.catalog.models import Brand, Catalog, Family, Material, Rule
 from qhahua_etl.catalog.repository import CatalogRepository, PostgresCatalogRepository
 from qhahua_etl.catalog.text import normalize
 
@@ -32,6 +32,7 @@ __all__ = [
     "ClassificationStrategy",
     "Classifier",
     "ExtractedAttributes",
+    "Family",
     "Match",
     "Material",
     "Method",
