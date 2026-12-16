@@ -13,4 +13,13 @@ module Review
   def decide(organization:, user:, group:, family_id:)
     Current.set(organization: organization) { AssignFamily.new.call(user: user, group: group, family_id: family_id) }
   end
+
+  # Cuántos grupos esperan una decisión: el número junto a "Calidad y revisión"
+  # en el menú.
+  #
+  #   Review.pending_groups_count(organization: org)
+  #   # => Result.ok(12)
+  def pending_groups_count(organization:)
+    Current.set(organization: organization) { Result.ok(PendingGroupsQuery.new.groups_count) }
+  end
 end
