@@ -1,23 +1,36 @@
 <%= render "shared/page_header", title: t(".title"), subtitle: t(".subtitle") %>
 
-<% if @groups.empty? %>
+<% if @summary.groups_count.zero? %>
   <p class="text-muted"><%= t(".empty") %></p>
 <% else %>
   <div class="kpis mb-4">
     <div class="kpi">
       <p class="kpi-label"><%= t(".groups") %></p>
-      <p class="kpi-value" id="pending-groups"><%= number_with_delimiter(@groups.size) %></p>
+      <p class="kpi-value" id="pending-groups"><%= number_with_delimiter(@summary.groups_count) %></p>
     </div>
     <div class="kpi">
       <p class="kpi-label"><%= t(".rows") %></p>
-      <p class="kpi-value"><%= number_with_delimiter(@groups.sum(&:rows_count)) %></p>
+      <p class="kpi-value"><%= number_with_delimiter(@summary.rows_count) %></p>
     </div>
     <div class="kpi">
       <p class="kpi-label"><%= t(".fob") %></p>
-      <p class="kpi-value"><%= Money.usd(@groups.sum { |group| group.fob_usd || 0 }).to_compact_s %></p>
+      <p class="kpi-value"><%= Money.usd(@summary.fob_usd).to_compact_s %></p>
     </div>
   </div>
+<% end %>
 
+<% if @summary.total_fob_usd.positive? %>
+  <% percent = (@summary.classified_share * 100).round %>
+  <div class="mb-4" id="review-progress">
+    <p class="note"><%= t(".progress", count: @summary.decisions_count, percent: percent) %></p>
+    <div class="bar mt-1.5" role="progressbar" aria-label="<%= t(".progress_label") %>"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= percent %>">
+      <i style="width: <%= percent %>%"></i>
+    </div>
+  </div>
+<% end %>
+
+<% if @page.records.any? %>
   <div class="card overflow-x-auto">
     <table class="table">
       <thead>
@@ -30,7 +43,7 @@
         </tr>
       </thead>
       <tbody>
-        <% @groups.each do |group| %>
+        <% @page.records.each do |group| %>
           <tr>
             <td class="max-w-64 truncate font-medium" title="<%= group.name %>"><%= group.name %></td>
             <td><%= render "suggestion", group: group %></td>
@@ -43,5 +56,38 @@
         <% end %>
       </tbody>
     </table>
+    <% if @page.next_cursor %>
+      <%= link_to t(".more"), review_groups_path(Current.organization, after: @page.next_cursor), class: "btn btn-sm btn-secondary mt-2.5" %>
+    <% end %>
   </div>
 <% end %>
+
+<section class="card overflow-x-auto mt-4" id="recent-decisions">
+  <h2 class="card-title"><%= t(".decisions") %></h2>
+  <% if @decisions.empty? %>
+    <p class="note"><%= t(".no_decisions") %></p>
+  <% else %>
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col"><%= t(".decided_at") %></th>
+          <th scope="col"><%= t(".user") %></th>
+          <th scope="col"><%= t(".group") %></th>
+          <th scope="col"><%= t(".family") %></th>
+          <th scope="col" class="num"><%= t(".rows") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @decisions.each do |decision| %>
+          <tr>
+            <td class="whitespace-nowrap"><%= l(decision.created_at, format: :short) %></td>
+            <td class="max-w-48 truncate" title="<%= decision.user.email_address %>"><%= decision.user.email_address %></td>
+            <td class="max-w-64 truncate font-medium" title="<%= decision.description_group %>"><%= decision.description_group %></td>
+            <td><%= @family_labels[decision.product_family_id] %></td>
+            <td class="num"><%= number_with_delimiter(decision.rows_count) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

@@ -38,6 +38,26 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "#sidebar a[aria-current='page']", text: /#{I18n.t("navigation.items.members")}/
   end
 
+  test "the review item shows how many groups are pending, and nothing when there are none" do
+    sign_in_as users(:one)
+    review_link = "#sidebar a[href='#{review_groups_path("acme")}']"
+
+    get import_batches_path("acme")
+    assert_select "#{review_link} .pill", count: 0
+
+    organization = identity_organizations(:acme)
+    Current.set(organization: organization) do
+      batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "menu==")
+      %w[caja caja alineador].each.with_index(7) do |group, row|
+        Ingestion::NormalizedImportItem.create!(import_batch: batch, excel_row: row, description_group: group,
+          commercial_description: group.upcase, classification_method: "group", review_reason: "unclassified")
+      end
+    end
+
+    get import_batches_path("acme")
+    assert_select "#{review_link} .pill", "2"
+  end
+
   test "a viewer does not see the administration section" do
     sign_in_as users(:two)
 

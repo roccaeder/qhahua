@@ -4,11 +4,16 @@ module Review
   class GroupsController < ApplicationController
     include OrganizationContext
 
+    RECENT_DECISIONS = 20
+
     before_action :load_family_labels
 
     def index
       authorize ReviewDecision.new, :index?
-      @groups = PendingGroupsQuery.new.call
+      query = PendingGroupsQuery.new
+      @page = query.call(after: params[:after])
+      @summary = query.summary
+      @decisions = ReviewDecision.recent(RECENT_DECISIONS)
     end
 
     def show

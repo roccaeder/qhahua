@@ -1,7 +1,11 @@
 # Opciones del menú lateral. Al construir una sección, basta con ponerle su ruta;
 # sin ruta se muestra como "pronto", al final, en "Próximos módulos".
+#
+# count: cuántas cosas esperan en esa sección (se muestra si es mayor que 0).
 module NavigationHelper
-  Item = Data.define(:key, :icon, :path)
+  Item = Data.define(:key, :icon, :path, :count) do
+    def initialize(key:, icon:, path:, count: nil) = super
+  end
 
   def navigation_sections
     return {} unless Current.organization
@@ -10,7 +14,8 @@ module NavigationHelper
       data: [
         Item.new(:upload, :upload, import_batches_path(Current.organization)),
         Item.new(:records, :records, records_path(Current.organization)),
-        Item.new(:review, :review, review_groups_path(Current.organization))
+        Item.new(:review, :review, review_groups_path(Current.organization),
+          Review.pending_groups_count(organization: Current.organization).value)
       ],
       intelligence: [ Item.new(:market, :market, nil), Item.new(:analysis, :analysis, nil) ],
       catalog: catalog_items,

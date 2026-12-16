@@ -29,6 +29,42 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#sidebar a[aria-current='page']", text: /#{I18n.t("navigation.items.review")}/
   end
 
+  test "shows a page of groups with a link to the next one" do
+    (Review::PendingGroupsQuery::PAGE_SIZE + 1).times { |i| item("grupo #{i}", "DESCRIPCION #{i}", fob: i + 1) }
+    sign_in_as users(:one)
+
+    get review_groups_path("acme")
+
+    assert_select "#pending-groups", (Review::PendingGroupsQuery::PAGE_SIZE + 1).to_s
+    assert_select "tbody tr", Review::PendingGroupsQuery::PAGE_SIZE
+    more = css_select("a").find { |link| link.text == I18n.t("review.groups.index.more") }
+
+    get more["href"]
+
+    assert_equal [ "grupo 0" ], css_select("tbody tr td:first-child").map { |cell| cell.text.strip }
+    assert_select "a", text: I18n.t("review.groups.index.more"), count: 0
+  end
+
+  test "shows the progress and the latest decisions of the organization only" do
+    item("alineador", "ALINEADOR DENTAL", fob: 300)
+    item("caja", "CAJA ORGANIZADORA", fob: 100)
+    sign_in_as users(:one)
+    post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id }
+    Current.set(organization: identity_organizations(:globex)) do
+      Review::ReviewDecision.create!(user: users(:two), description_group: "ajeno", product_family_id: globex_family.id,
+        descriptions_count: 1, rows_count: 9)
+    end
+
+    get review_groups_path("acme")
+
+    assert_select "#review-progress .note", I18n.t("review.groups.index.progress", count: 1, percent: 75)
+    assert_select "#review-progress [role='progressbar'][aria-valuenow='75']"
+    assert_select "#recent-decisions tbody tr", 1
+    assert_select "#recent-decisions td", "alineador"
+    assert_select "#recent-decisions td", "Salud › Ortodoncia › Alineadores"
+    assert_select "#recent-decisions td", text: "ajeno", count: 0
+  end
+
   test "without pending groups says so" do
     sign_in_as users(:one)
 
@@ -97,6 +133,11 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     Identity::Membership.create!(user: users(:two), organization: @organization, role: "viewer")
     sign_in_as users(:two)
 
+    get review_groups_path("acme")
+    assert_select "#review-progress"
+    assert_select "#recent-decisions"
+    assert_select "#sidebar a[href='#{review_groups_path("acme")}'] .pill", "1"
+
     get review_group_path("acme", name: "alineador")
     assert_response :success
     assert_select "form[action='#{review_decisions_path("acme")}']", count: 0
@@ -114,6 +155,11 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def globex_family
+      Catalog::Category.create!(name: "Otra").subcategories.create!(name: "Otra")
+        .product_families.create!(name: "Otra", unit: Catalog::Unit.create!(name: "Unidad", symbol: "u"))
+    end
+
     def item(group, description, fob: 10, **attributes)
       Current.set(organization: @organization) do
         Ingestion::NormalizedImportItem.create!(import_batch: @batch, excel_row: Ingestion::NormalizedImportItem.unscoped.count + 7,
