@@ -23,6 +23,7 @@ FOOD_THERMOS = 2
 THERMAL_BOTTLE = 3
 MUG = 4
 GLASS = 5
+FRUIT_CONTAINER = 6
 
 RULES = (
     Rule("termo", THERMOS),
@@ -139,6 +140,22 @@ class TestClassifier:
             review_reason=ReviewReason.AMBIGUOUS,
             candidate_family_ids=frozenset({THERMOS, MUG}),
         )
+
+    def test_context_words_beat_a_single_word(self) -> None:
+        classifier = Classifier.for_catalog(
+            Catalog(
+                rules=(Rule("vaso", GLASS), Rule("vaso fruta", FRUIT_CONTAINER)),
+                materials=(),
+                brands=(),
+            )
+        )
+
+        result = classifier.classify(
+            "VASO DE PLASTICO CON TAPA, PARA EMBALAJE DE FRUTA FRESCA"
+        )
+
+        assert result.product_family_id == FRUIT_CONTAINER
+        assert result.method is Method.RULE
 
     def test_unclassified_rows_are_kept_for_review(self) -> None:
         assert self.classifier.classify("HIELERA PORTATIL 20L") == Classification(
