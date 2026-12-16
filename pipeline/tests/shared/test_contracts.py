@@ -6,7 +6,7 @@ import pytest
 from qhahua_etl.shared.contracts import CONTRACTS_DIR, ContractError, validate
 
 # Un tipo de trabajo nuevo se agrega aquí y en test/contracts del lado de Rails.
-KINDS = ("ingest", "reapply")
+KINDS = ("ingest", "reapply", "export")
 FIXTURES = CONTRACTS_DIR / "fixtures"
 VALID = [
     path

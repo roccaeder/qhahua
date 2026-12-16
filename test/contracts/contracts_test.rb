@@ -4,7 +4,7 @@ require "test_helper"
 # los dos lados deben llegar al mismo resultado.
 class ContractsTest < ActiveSupport::TestCase
   # Un tipo de trabajo nuevo se agrega aquí y en pipeline/tests/shared/test_contracts.py.
-  KINDS = %w[ingest reapply].freeze
+  KINDS = %w[ingest reapply export].freeze
   FIXTURES = Rails.root.join("contracts/fixtures")
 
   KINDS.each do |kind|
@@ -40,6 +40,13 @@ class ContractsTest < ActiveSupport::TestCase
 
   test "a payload that is not an object fails as a whole" do
     assert_equal [ "(payload)" ], contract_failures(:ingest, [ 1, 2 ])
+  end
+
+  test "Rails builds the export payload of the contract" do
+    organization = identity_organizations(:acme)
+    request = Current.set(organization: organization) { Exports::ExportRequest.new(id: 5) }
+
+    assert_matches_contract :export, Exports::RequestExport.payload_for(request)
   end
 
   test "Rails builds the reapply payload of the contract" do

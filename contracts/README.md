@@ -6,6 +6,7 @@ Rails y el worker de Python solo se hablan por la tabla `pipeline_jobs`: Rails d
 | --- | --- | --- |
 | [`ingest.schema.json`](ingest.schema.json) (v1) | Rails, al encolar un lote | Python, al tomar el trabajo |
 | [`reapply.schema.json`](reapply.schema.json) (v1) | Rails, después de una decisión de la revisión | Python, al tomar el trabajo |
+| [`export.schema.json`](export.schema.json) (v1) | Rails, al pedir una descarga a Excel | Python, al tomar el trabajo |
 
 ## Quién revisa qué
 

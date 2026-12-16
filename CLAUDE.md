@@ -30,17 +30,17 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 | **Shared** | `Money`, `Result`, `EventBus`, `Current`, `OrganizationScoped` | — | — |
 | **Identity** | Login, sesiones, organizaciones, roles | `users`, `sessions`, `organizations`, `memberships` | `Identity.authenticate`, `Identity.start_session`, `Identity.end_session`, `Identity.invite_member`, `Identity.change_role`, `Identity.remove_member` (en `app/services/identity.rb`); `Current.user`, `Current.organization` |
 | **Catalog** | Taxonomía, reglas y exclusiones | tablas de catálogo | `Catalog.taxonomy_for`, `Catalog.add_rule` |
-| **Ingestion** | Carga del Excel de Veritrade hasta dejarlo limpio | `import_batches`, `pipeline_jobs`, `normalized_import_items` | `Ingestion.register_batch`, evento `ingestion.batch_completed` |
+| **Ingestion** | Carga del Excel de Veritrade hasta dejarlo limpio | `import_batches`, `pipeline_jobs`, `normalized_import_items` | `Ingestion.register_batch`, `Ingestion.enqueue_job`, evento `ingestion.batch_completed` |
 | **Records** | Lista completa con filtros (solo lectura) | — | `Records::Filter`, `Records::SearchQuery` |
 | **Review** | Análisis manual: decisiones auditables y reversibles | `review_items`, `review_decisions` | `Review.decide`, evento `review.decided` |
-| **Exports** | Descargas de Excel asíncronas | `export_requests` | `Exports.request(kind:, filter:)` |
+| **Exports** | Descargas de Excel asíncronas | `export_requests` | `Exports.request(organization:, user:, filter:)` |
 | **Analytics** | Gráficos, simulador de costo puesto | vistas materializadas, `market_price_benchmarks`, `landed_cost_scenarios` | `Analytics::Dashboard.for` |
 
 ### Regla de dependencias
 
 - Un módulo usa a otro **solo** por su fachada pública o reaccionando a sus **eventos** (`config/initializers/event_subscriptions.rb`).
 - **Nunca** se escribe en tablas de otro módulo ni se usan sus modelos internos para escribir.
-- Dirección permitida: `Identity, Catalog → Shared`; `Ingestion, Records, Review, Analytics → Catalog`; `Exports → Records`. Ningún módulo de negocio depende de `Analytics`, `Exports` ni `Review`.
+- Dirección permitida: `Identity, Catalog → Shared`; `Ingestion, Records, Review, Analytics → Catalog`; `Exports → Records` (y `Exports → Ingestion` solo para encolar con `Ingestion.enqueue_job`: `pipeline_jobs` es de Ingestion). Ningún módulo de negocio depende de `Analytics`, `Exports` ni `Review`.
 - **Shared no depende de nadie.**
 
 ### Multiempresa

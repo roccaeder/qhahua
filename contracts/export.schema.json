@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qhahua.app/contracts/export/v1",
+  "title": "Trabajo export v1",
+  "description": "Armar el Excel de la lista de registros. El filtro y la clave del archivo están en el pedido (export_requests).",
+  "type": "object",
+  "required": ["schema_version", "organization_id", "export_request_id"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Versión del contrato. Un cambio incompatible crea un esquema v2.",
+      "const": 1
+    },
+    "organization_id": {
+      "description": "Empresa del pedido: el worker solo lee sus filas.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "export_request_id": {
+      "description": "Pedido de descarga (export_requests.id) que se arma.",
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

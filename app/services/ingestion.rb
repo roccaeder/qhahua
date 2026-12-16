@@ -23,4 +23,13 @@ module Ingestion
   def reapply(organization:)
     Current.set(organization: organization) { EnqueueReapply.new.call }
   end
+
+  # Deja un trabajo para el worker de Python. El payload debe cumplir el
+  # contrato contracts/<kind>.schema.json.
+  #
+  #   Ingestion.enqueue_job(organization: org, kind: "export", payload: { … })
+  #   # => Result.ok(pipeline_job)
+  def enqueue_job(organization:, kind:, payload:)
+    Current.set(organization: organization) { EnqueueJob.new.call(kind: kind, payload: payload) }
+  end
 end
