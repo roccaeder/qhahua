@@ -13,7 +13,7 @@ Que un analista pueda **subir el Excel de Veritrade**, ver cómo se procesa, **r
 
 ## Alcance
 
-Siete módulos: Shared, Identity, Catalog, Ingestion, Records, Review, Exports y Analytics (ver `CLAUDE.md` §2). El worker Python procesa los trabajos `ingest`, `reapply_rules` y `export`.
+Siete módulos: Shared, Identity, Catalog, Ingestion, Records, Review, Exports y Analytics (ver `CLAUDE.md` §2). El worker Python procesa los trabajos `ingest`, `reapply` y `export`.
 
 ## Fuera de alcance
 
@@ -76,7 +76,7 @@ Tamaños: **S** ≤ 1 día · **M** 2–3 días · **L** 4–5 días (estimació
 ## F0 · Fundaciones (Shared y Sprint 0)
 
 ### SH-01 · Contratos JSON Schema Rails ↔ Python (R-0.4) · M
-- Carpeta `contracts/` con `ingest.schema.json` (v1) para el `payload` de `pipeline_jobs`. `reapply_rules` y `export` se agregan con sus trabajos (Partes 4 y 5).
+- Carpeta `contracts/` con `ingest.schema.json` (v1) para el `payload` de `pipeline_jobs`. `reapply` y `export` se agregan con sus trabajos (Partes 4 y 5).
 - Python valida al tomar el trabajo (`jsonschema`). Rails no valida en cada envío, porque el payload lo arma su propio código: un test (`assert_matches_contract`) comprueba que cumple el contrato, sin gemas (decisión del 8-dic-2026).
 - Los mismos fixtures de `contracts/fixtures/` en los tests de los dos lados.
 - **Aceptación:** Python rechaza un payload inválido nombrando el campo; los fixtures dan el mismo resultado en los dos lados.
@@ -315,7 +315,8 @@ Replanteada el 15-dic-2026 con el export reducido de Veritrade: con un catálogo
 | D | — | Nombres de grupo con IA: solo si la precisión de C4 lo justifica | — |
 
 - **Hecho (#90):** `catalog/grouping.py` agrupa las descripciones sin regla con `scikit-learn` (TF-IDF de 1 y 2 palabras y clustering jerárquico coseno, umbral 0,80) usando **solo el texto antes de la primera coma**. Con la descripción completa, marcas y modelos separaban productos iguales: con el Excel de prueba salían 415 grupos; así salen 250, y los 30 con más FOB cubren el 83 % del FOB. Cada fila guarda su grupo en `normalized_import_items.description_group`; método `group`; el grupo parecido a una subcategoría la asigna (≥ 0,90) o la sugiere (≥ 0,50, motivo `suggested`). **Recortes frente al issue:** sin tabla `description_groups` (basta la columna); se agrupa dentro de cada carga, no toda la empresa; umbrales como constantes con nombre, sin variables de entorno.
-- **Pendiente de RV-01:** avisar que un lote terminó (`ingestion.batch_completed`). El lote lo cierra el worker de Python, que no puede publicar en el `EventBus` de Rails; se resuelve en #91 si la pantalla lo necesita.
+- **Pendiente de RV-01:** avisar que un lote terminó (`ingestion.batch_completed`). El lote lo cierra el worker de Python, que no puede publicar en el `EventBus` de Rails; #91 no lo necesitó (la pantalla lee los grupos pendientes al abrirse).
+- **Hecho (#91):** pantalla "Calidad y revisión" (`/o/:slug/review`) con los grupos pendientes ordenados por FOB, su sugerencia y ejemplos; asignar un grupo guarda cada descripción en `description_decisions` (la memoria) y una fila auditable en `review_decisions`, y publica `review.decided`. El suscriptor encola un trabajo `reapply` (contrato `contracts/reapply.schema.json`) y el worker vuelve a clasificar todas las filas de la empresa sin releer los Excel, con la **memoria primero** (método `manual`) y los precios atípicos recalculados por lote. Con el Excel de prueba: 1100 filas en 0,4 s; decidir el grupo más grande clasifica sus 121 filas. **Recortes frente al issue:** una sola acción (asignar a una subcategoría existente; crearla se hace en su pantalla); sin paginación, atajos de teclado ni progreso en vivo; deshacer una decisión queda para después; las filas ambiguas no se agrupan y por eso aún no aparecen en la revisión.
 - **Datos reales:** el Excel de prueba no va al repo (es público). Las pruebas con ese archivo se corren en local; el CI usa archivos inventados.
 
 ---
