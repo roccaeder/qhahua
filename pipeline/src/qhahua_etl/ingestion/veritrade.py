@@ -235,6 +235,9 @@ INVALID = {
 }
 
 NUL = "\x00"
+# Veritrade escribe "N/A" cuando no tiene el dato (importador, embarcador,
+# RUC): es una celda vacía, no un nombre.
+NOT_AVAILABLE = "N/A"
 
 ERRORS = "errors"
 EXCEL_ROW = "excel_row"
@@ -327,7 +330,8 @@ def _clean_text(column: Column, available: list[str]) -> pl.Expr:
     stripped = (
         pl.col(column.header).str.replace_all(NUL, "", literal=True).str.strip_chars()
     )
-    return pl.when(stripped == "").then(None).otherwise(stripped).alias(column.name)
+    empty = (stripped == "") | (stripped.str.to_uppercase() == NOT_AVAILABLE)
+    return pl.when(empty).then(None).otherwise(stripped).alias(column.name)
 
 
 def _convert(column: Column) -> pl.Expr:

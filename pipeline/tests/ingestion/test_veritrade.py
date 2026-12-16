@@ -163,6 +163,26 @@ def test_removes_nul_characters_that_postgres_rejects() -> None:
     assert rows["customs_channel"][0] is None
 
 
+def test_not_available_is_an_empty_cell() -> None:
+    rows = type_rows(
+        sheet(
+            VALID_TEXT
+            | {
+                "Importador": "N/A        ",
+                "Embarcador / Exportador": "n/a",
+                "Cod. Tributario": " N/A",
+            }
+        ),
+        columns_row=5,
+    )
+
+    row = rows.row(0, named=True)
+    assert row["importer_name"] is None
+    assert row["supplier_name"] is None
+    assert row["importer_tax_id"] is None
+    assert row["errors"] == []
+
+
 def test_optional_empty_cells_are_not_errors() -> None:
     rows = type_rows(sheet(VALID_TEXT | {"Kg Bruto": None}), columns_row=5)
 

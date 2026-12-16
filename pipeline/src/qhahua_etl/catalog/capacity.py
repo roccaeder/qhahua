@@ -21,9 +21,11 @@ _ML_PER_UNIT = {
 
 # Un número (la coma es decimal: "1,5 L") pegado o separado por espacios de su
 # unidad. "fl oz" cuenta como "oz"; en "6x500ml" la capacidad es 500 ml.
-# No toma "12lbs" (la unidad debe terminar ahí) ni un pedazo de "1.9" o "1,5".
+# No toma "12lbs" (la unidad debe terminar ahí), un pedazo de "1.9" o "1,5", ni
+# un número pegado a letras: en el código "cuvse6000l" no hay 6000 litros. La
+# única letra permitida antes es la "x" de los paquetes ("6x500ml").
 _CAPACITY = re.compile(
-    r"(?<![\d.,])(?P<amount>\d+(?:[.,]\d+)?)\s*(?:fl\.?\s*)?(?P<unit>"
+    r"(?<![\d.,a-wyz])(?P<amount>\d+(?:[.,]\d+)?)\s*(?:fl\.?\s*)?(?P<unit>"
     + "|".join(sorted(_ML_PER_UNIT, key=len, reverse=True))
     + r")(?![a-z])"
 )
