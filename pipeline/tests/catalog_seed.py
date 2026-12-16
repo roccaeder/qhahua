@@ -53,7 +53,14 @@ class CatalogSeed:
     def brand(self, organization_id: int, name: str) -> int:
         return self._insert("brands", organization_id=organization_id, name=name)
 
-    def decision(self, organization_id: int, description: str, family_id: int) -> int:
+    def decision(
+        self,
+        organization_id: int,
+        description: str,
+        family_id: int,
+        *,
+        out_of_market: bool = False,
+    ) -> int:
         user = self._insert(
             "users",
             email_address=f"revision-{organization_id}-{description}@example.com",
@@ -65,6 +72,7 @@ class CatalogSeed:
             description=description,
             product_family_id=family_id,
             decided_by_id=user,
+            out_of_market=out_of_market,
         )
 
     def _insert(self, table: str, **values: str | int) -> int:

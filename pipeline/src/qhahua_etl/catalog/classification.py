@@ -105,6 +105,21 @@ def _pick(scored: Iterable[tuple[tuple[float, int], int]], method: Method) -> Ve
     return Match(family, best[0], method)
 
 
+def memory_key(description: str) -> tuple[str, ...]:
+    """Cómo se reconoce una descripción ya decidida: sus palabras limpias
+    (sin mayúsculas, tildes ni puntuación)."""
+    return words(normalize(description))
+
+
+def out_of_market_keys(decisions: Iterable[Decision]) -> frozenset[tuple[str, ...]]:
+    """Las descripciones que la revisión marcó fuera de mercado."""
+    return frozenset(
+        memory_key(decision.description)
+        for decision in decisions
+        if decision.out_of_market
+    )
+
+
 class MemoryStrategy:
     """La subcategoría que una persona ya eligió para esta misma descripción.
 
@@ -114,7 +129,7 @@ class MemoryStrategy:
 
     def __init__(self, decisions: Iterable[Decision]) -> None:
         self._families = {
-            words(normalize(decision.description)): decision.product_family_id
+            memory_key(decision.description): decision.product_family_id
             for decision in decisions
         }
 

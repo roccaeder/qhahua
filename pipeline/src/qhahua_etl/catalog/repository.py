@@ -41,7 +41,7 @@ FAMILIES_SQL = sql.SQL(
     "WHERE f.organization_id = %s ORDER BY f.id"
 )
 DECISIONS_SQL = sql.SQL(
-    "SELECT description, product_family_id FROM description_decisions "
+    "SELECT description, product_family_id, out_of_market FROM description_decisions "
     "WHERE organization_id = %s ORDER BY id"
 )
 

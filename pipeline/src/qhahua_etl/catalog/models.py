@@ -48,6 +48,8 @@ class Decision:
 
     description: str
     product_family_id: int
+    # Fuera de mercado: sigue clasificada, pero se puede filtrar.
+    out_of_market: bool = False
 
 
 @dataclass(frozen=True, slots=True)

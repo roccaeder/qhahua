@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import polars as pl
 
-from qhahua_etl.catalog.models import Catalog, Rule
+from qhahua_etl.catalog.models import Catalog, Decision, Rule
 from qhahua_etl.ingestion.enrichment import enrich, reclassify
 from qhahua_etl.ingestion.items import PostgresItemRepository
 from qhahua_etl.ingestion.veritrade import type_rows
@@ -122,3 +122,30 @@ def test_reclassification_updates_only_the_rows_of_the_organization(
         (batch_id, other_batch),
     ).fetchall()
     assert families == [(owner, jarra), (other, other_termo)]
+
+
+def test_reclassification_saves_the_out_of_market_mark_and_keeps_the_row(
+    db: Connection, seed: CatalogSeed
+) -> None:
+    organization_id = seed.organization("Andes Hogar")
+    termo = seed.family(organization_id, "Termo")
+    batch_id = add_batch(db, organization_id)
+    repository = PostgresItemRepository(db)
+    repository.replace(organization_id, batch_id, rows_for(termo, {}))
+    loaded = repository.load(organization_id)
+    description = loaded["commercial_description"][0]
+    catalog = Catalog(
+        rules=(),
+        materials=(),
+        brands=(),
+        decisions=(Decision(description, termo, out_of_market=True),),
+    )
+
+    repository.update(organization_id, reclassify(loaded, catalog))
+
+    row = db.execute(
+        "SELECT out_of_market, product_family_id, fob_usd FROM normalized_import_items"
+        " WHERE import_batch_id = %s",
+        (batch_id,),
+    ).fetchone()
+    assert row == (True, termo, Decimal("106.430000"))

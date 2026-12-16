@@ -20,6 +20,8 @@ from qhahua_etl.catalog.classification import (
     Classification,
     Classifier,
     ReviewReason,
+    memory_key,
+    out_of_market_keys,
 )
 from qhahua_etl.catalog.extraction import AttributeExtractor, ExtractedAttributes
 from qhahua_etl.catalog.grouping import Group, group_descriptions
@@ -61,6 +63,7 @@ DESCRIBED_SCHEMA = pl.Schema(
         "review_reason": pl.String(),
         "candidate_family_ids": pl.List(pl.Int64()),
         "description_group": pl.String(),
+        "out_of_market": pl.Boolean(),
     }
 )
 
@@ -95,13 +98,15 @@ def describe(rows: pl.DataFrame, catalog: Catalog) -> pl.DataFrame:
     """Agrega atributos y clasificación según la descripción comercial.
 
     Cada descripción distinta se procesa una vez: en un lote se repiten mucho.
-    Las que ninguna regla clasifica se agrupan con las parecidas.
+    Las que ninguna regla clasifica se agrupan con las parecidas. La marca
+    fuera de mercado sale de la memoria de la revisión.
     """
     classifier = Classifier.for_catalog(catalog)
     extractor = AttributeExtractor(catalog)
     key = pl.col(DESCRIPTION).fill_null("")
     descriptions = rows.select(key).unique().to_series().sort().to_list()
     classifications = {text: classifier.classify(text) for text in descriptions}
+    out_of_market = out_of_market_keys(catalog.decisions)
     groups = group_descriptions(
         [
             text
@@ -113,7 +118,11 @@ def describe(rows: pl.DataFrame, catalog: Catalog) -> pl.DataFrame:
     described = pl.DataFrame(
         [
             _describe_one(
-                text, classifications[text], extractor.extract(text), groups.get(text)
+                text,
+                classifications[text],
+                extractor.extract(text),
+                groups.get(text),
+                out_of_market=memory_key(text) in out_of_market,
             )
             for text in descriptions
         ],
@@ -137,6 +146,8 @@ def _describe_one(
     classification: Classification,
     attributes: ExtractedAttributes,
     group: Group | None,
+    *,
+    out_of_market: bool,
 ) -> DescribedRow:
     if group is not None:
         classification = group.classification()
@@ -152,6 +163,7 @@ def _describe_one(
         classification.review_reason,
         sorted(classification.candidate_family_ids),
         group.label if group is not None else None,
+        out_of_market,
     )
 
 
