@@ -59,6 +59,43 @@ class Review::DecideTest < ActiveSupport::TestCase
     assert_equal 1, Current.set(organization: @organization) { Review::DescriptionDecision.count }
   end
 
+  test "out of market is remembered with the decision and in the history" do
+    item("ALINEADOR DENTAL")
+
+    decide(family_id: @family.id, out_of_market: true)
+
+    Current.set(organization: @organization) do
+      assert Review::DescriptionDecision.sole.out_of_market
+      assert Review::ReviewDecision.sole.out_of_market
+    end
+  end
+
+  test "a new family is created and the group assigned to it" do
+    item("ALINEADOR DENTAL")
+
+    result = Review.decide_new_family(organization: @organization, user: users(:one), group: "alineador",
+      parent_id: @family.subcategory_id, name: "Brackets", unit_id: @family.unit_id)
+
+    assert result.success?
+    labels = Catalog.family_labels(@organization).value
+    assert_equal "Salud › Ortodoncia › Brackets", labels[result.value.product_family_id]
+    assert_equal 1, @events.size
+  end
+
+  test "without the family nothing is decided, and without the group no family is created" do
+    item("ALINEADOR DENTAL")
+
+    invalid = Review.decide_new_family(organization: @organization, user: users(:one), group: "alineador",
+      parent_id: @family.subcategory_id, name: "Alineadores", unit_id: @family.unit_id)
+    missing = Review.decide_new_family(organization: @organization, user: users(:one), group: "no existe",
+      parent_id: @family.subcategory_id, name: "Brackets", unit_id: @family.unit_id)
+
+    assert_equal [ :invalid_family, :group_not_found ], [ invalid.error, missing.error ]
+    assert_equal 1, Catalog.family_labels(@organization).value.size
+    assert_equal 0, Current.set(organization: @organization) { Review::ReviewDecision.count }
+    assert_empty @events
+  end
+
   test "counts the pending groups of the given organization, before and after deciding" do
     item("ALINEADOR DENTAL")
 
@@ -71,8 +108,8 @@ class Review::DecideTest < ActiveSupport::TestCase
   end
 
   private
-    def decide(family_id:)
-      Review.decide(organization: @organization, user: users(:one), group: "alineador", family_id: family_id)
+    def decide(family_id:, out_of_market: false)
+      Review.decide(organization: @organization, user: users(:one), group: "alineador", family_id:, out_of_market:)
     end
 
     def item(description)

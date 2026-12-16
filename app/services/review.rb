@@ -7,11 +7,27 @@ module Review
   # Asigna un grupo de descripciones a una subcategoría. Lo recuerda para las
   # cargas siguientes y publica review.decided para reclasificar las filas.
   #
+  # out_of_market: true lo marca fuera de mercado (sigue clasificado).
+  #
   #   Review.decide(organization: org, user: Current.user, group: "aligner", family_id: 7)
   #   # => Result.ok(review_decision)
   #   # => Result.failure(:unknown_family | :group_not_found)
-  def decide(organization:, user:, group:, family_id:)
-    Current.set(organization: organization) { AssignFamily.new.call(user: user, group: group, family_id: family_id) }
+  def decide(organization:, user:, group:, family_id:, out_of_market: false)
+    Current.set(organization: organization) do
+      AssignFamily.new.call(user:, group:, family_id:, out_of_market:)
+    end
+  end
+
+  # Crea la subcategoría que el catálogo no tiene y le asigna el grupo.
+  #
+  #   Review.decide_new_family(organization: org, user: Current.user, group: "aligner",
+  #     parent_id: 4, name: "Alineadores", unit_id: 2)
+  #   # => Result.ok(review_decision)
+  #   # => Result.failure(:invalid_family, messages: […] | :group_not_found)
+  def decide_new_family(organization:, user:, group:, parent_id:, name:, unit_id:, out_of_market: false)
+    Current.set(organization: organization) do
+      AssignNewFamily.new.call(user:, group:, parent_id:, name:, unit_id:, out_of_market:)
+    end
   end
 
   # Cuántos grupos esperan una decisión: el número junto a "Calidad y revisión"
