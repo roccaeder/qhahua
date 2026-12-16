@@ -17,11 +17,58 @@ class Review::PendingGroupsQueryTest < ActiveSupport::TestCase
     item("caja organizadora", "CAJA ORGANIZADORA, 12L", fob: 50)
     item("alineador", "ALINEADOR DENTAL", fob: 900)
 
-    groups = @query.call
+    groups = @query.call.records
 
     assert_equal [ "alineador", "caja organizadora" ], groups.map(&:name)
     assert_equal [ 1, 2 ], groups.map(&:rows_count)
     assert_equal BigDecimal(150), groups.last.fob_usd
+  end
+
+  test "pages by cursor without repeating or skipping groups, even with equal FOB or none" do
+    item("caja", "CAJA", fob: 300)
+    item("bandeja_a", "BANDEJA A", fob: 100)
+    item("bandeja_b", "BANDEJA B", fob: 100)
+    item("sin fob", "SIN FOB", fob: nil)
+    query = Review::PendingGroupsQuery.new(page_size: 2)
+
+    names, sql, cursor = [], [], nil
+    ActiveSupport::Notifications.subscribed(->(*, payload) { sql << payload[:sql] }, "sql.active_record") do
+      loop do
+        page = query.call(after: cursor)
+        names.concat(page.records.map(&:name))
+        break unless (cursor = page.next_cursor)
+      end
+    end
+
+    assert_equal [ "caja", "bandeja_b", "bandeja_a", "sin fob" ], names
+    assert sql.none? { |statement| statement.include?("OFFSET") }
+  end
+
+  test "a malformed cursor goes back to the first page" do
+    item("caja", "CAJA", fob: 300)
+
+    assert_equal [ "caja" ], @query.call(after: "editado a mano").records.map(&:name)
+  end
+
+  test "the summary counts the whole queue and the classified FOB" do
+    item("caja", "CAJA, 30L", fob: 100)
+    item("caja", "CAJA, 12L", fob: 50)
+    item("alineador", "ALINEADOR", fob: 200)
+    item(nil, "TERMO", fob: 650, product_family_id: @family.id, review_reason: nil)
+    Review::DescriptionDecision.create!(description: "ALINEADOR", product_family_id: @family.id, decided_by: users(:one))
+    Review::ReviewDecision.create!(user: users(:one), description_group: "alineador", product_family_id: @family.id,
+      descriptions_count: 1, rows_count: 1)
+
+    summary = Review::PendingGroupsQuery.new(page_size: 1).summary
+
+    assert_equal [ 1, 2, BigDecimal(150) ], [ summary.groups_count, summary.rows_count, summary.fob_usd ]
+    assert_equal BigDecimal("0.85"), summary.classified_share
+    assert_equal 1, summary.decisions_count
+    assert_equal 1, @query.groups_count
+  end
+
+  test "without imports the classified share is zero" do
+    assert_equal 0, @query.summary.classified_share
   end
 
   test "a suggested group carries its family and confidence" do
@@ -44,7 +91,7 @@ class Review::PendingGroupsQueryTest < ActiveSupport::TestCase
     item("caja organizadora", "CAJA", product_family_id: @family.id, review_reason: nil)
     item(nil, "SIN GRUPO")
 
-    assert_empty @query.call
+    assert_empty @query.call.records
   end
 
   test "a decided description leaves the queue before the worker reclassifies it" do
@@ -76,7 +123,7 @@ class Review::PendingGroupsQueryTest < ActiveSupport::TestCase
     item("alineador", "ALINEADOR DENTAL")
 
     Current.set(organization: identity_organizations(:globex)) do
-      assert_empty Review::PendingGroupsQuery.new.call
+      assert_empty Review::PendingGroupsQuery.new.call.records
     end
   end
 

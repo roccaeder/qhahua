@@ -59,6 +59,17 @@ class Review::DecideTest < ActiveSupport::TestCase
     assert_equal 1, Current.set(organization: @organization) { Review::DescriptionDecision.count }
   end
 
+  test "counts the pending groups of the given organization, before and after deciding" do
+    item("ALINEADOR DENTAL")
+
+    assert_equal 1, Review.pending_groups_count(organization: @organization).value
+    assert_equal 0, Review.pending_groups_count(organization: identity_organizations(:globex)).value
+
+    decide(family_id: @family.id)
+
+    assert_equal 0, Review.pending_groups_count(organization: @organization).value
+  end
+
   private
     def decide(family_id:)
       Review.decide(organization: @organization, user: users(:one), group: "alineador", family_id: family_id)
