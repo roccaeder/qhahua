@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -77,6 +77,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
     t.index ["product_family_id"], name: "index_classification_rules_on_product_family_id"
   end
 
+  create_table "description_decisions", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.text "description", null: false
+    t.bigint "product_family_id", null: false
+    t.bigint "decided_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_description_decisions_on_decided_by_id"
+    t.index ["organization_id", "description"], name: "index_description_decisions_on_organization_id_and_description", unique: true
+    t.index ["organization_id"], name: "index_description_decisions_on_organization_id"
+    t.index ["product_family_id"], name: "index_description_decisions_on_product_family_id"
+  end
+
   create_table "import_batches", force: :cascade do |t|
     t.bigint "organization_id", null: false
     t.bigint "uploaded_by_id", null: false
@@ -95,8 +108,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
     t.index ["header_warning_confirmed_by_id"], name: "index_import_batches_on_header_warning_confirmed_by_id"
     t.index ["organization_id", "file_checksum"], name: "index_import_batches_on_organization_id_and_file_checksum", unique: true
     t.index ["uploaded_by_id"], name: "index_import_batches_on_uploaded_by_id"
-    t.check_constraint "current_step IS NULL OR (current_step::text = ANY (ARRAY['check'::character varying::text, 'clean'::character varying::text, 'classify'::character varying::text, 'load'::character varying::text]))", name: "import_batches_current_step_valid"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'queued'::character varying::text, 'processing'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text])", name: "import_batches_status_valid"
+    t.check_constraint "current_step IS NULL OR (current_step::text = ANY (ARRAY['check'::character varying, 'clean'::character varying, 'classify'::character varying, 'load'::character varying]::text[]))", name: "import_batches_current_step_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "import_batches_status_valid"
   end
 
   create_table "materials", force: :cascade do |t|
@@ -196,7 +209,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
     t.index ["organization_id", "period_month"], name: "idx_on_organization_id_period_month_08c7ef6218"
     t.index ["organization_id", "product_family_id"], name: "idx_on_organization_id_product_family_id_285b70dbcc"
     t.index ["product_family_id"], name: "index_normalized_import_items_on_product_family_id"
-    t.check_constraint "classification_method IS NULL OR (classification_method::text = ANY (ARRAY['rule'::character varying, 'similarity'::character varying, 'group'::character varying]::text[]))", name: "normalized_import_items_method_valid"
+    t.check_constraint "classification_method IS NULL OR (classification_method::text = ANY (ARRAY['rule'::character varying, 'similarity'::character varying, 'group'::character varying, 'manual'::character varying]::text[]))", name: "normalized_import_items_method_valid"
     t.check_constraint "review_reason IS NULL OR (review_reason::text = ANY (ARRAY['ambiguous'::character varying, 'unclassified'::character varying, 'suggested'::character varying]::text[]))", name: "normalized_import_items_review_reason_valid"
   end
 
@@ -223,7 +236,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
     t.boolean "retryable", default: false, null: false
     t.index ["organization_id"], name: "index_pipeline_jobs_on_organization_id"
     t.index ["run_after", "id"], name: "index_pipeline_jobs_pending", where: "((status)::text = 'pending'::text)"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'running'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text])", name: "pipeline_jobs_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "pipeline_jobs_status_valid"
   end
 
   create_table "product_families", force: :cascade do |t|
@@ -238,6 +251,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
     t.index ["organization_id"], name: "index_product_families_on_organization_id"
     t.index ["subcategory_id"], name: "index_product_families_on_subcategory_id"
     t.index ["unit_id"], name: "index_product_families_on_unit_id"
+  end
+
+  create_table "review_decisions", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "user_id", null: false
+    t.string "description_group", null: false
+    t.bigint "product_family_id", null: false
+    t.integer "descriptions_count", null: false
+    t.integer "rows_count", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_review_decisions_on_organization_id"
+    t.index ["product_family_id"], name: "index_review_decisions_on_product_family_id"
+    t.index ["user_id"], name: "index_review_decisions_on_user_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -287,6 +314,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
   add_foreign_key "categories", "organizations"
   add_foreign_key "classification_rules", "organizations"
   add_foreign_key "classification_rules", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "description_decisions", "organizations"
+  add_foreign_key "description_decisions", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "description_decisions", "users", column: "decided_by_id"
   add_foreign_key "import_batches", "organizations"
   add_foreign_key "import_batches", "users", column: "header_warning_confirmed_by_id"
   add_foreign_key "import_batches", "users", column: "uploaded_by_id"
@@ -302,6 +332,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
   add_foreign_key "product_families", "organizations"
   add_foreign_key "product_families", "subcategories", column: ["subcategory_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "product_families", "units", column: ["unit_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "review_decisions", "organizations"
+  add_foreign_key "review_decisions", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "review_decisions", "users"
   add_foreign_key "sessions", "users"
   add_foreign_key "subcategories", "categories", column: ["category_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "subcategories", "organizations"
