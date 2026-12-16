@@ -15,6 +15,7 @@ from qhahua_etl.catalog.repository import PostgresCatalogRepository
 from qhahua_etl.ingestion.batches import PostgresBatchRepository
 from qhahua_etl.ingestion.handler import IngestHandler
 from qhahua_etl.ingestion.items import PostgresItemRepository
+from qhahua_etl.ingestion.reapply import ReapplyHandler
 from qhahua_etl.shared.contracts import ContractError, validate
 from qhahua_etl.shared.database import connect
 from qhahua_etl.shared.errors import PermanentError
@@ -51,13 +52,16 @@ type Connection = psycopg.Connection[psycopg.rows.TupleRow]
 
 def build_handlers(connection: Connection, storage_root: Path) -> dict[str, Handler]:
     """Un kind nuevo = un handler nuevo aquí, sin tocar los demás."""
+    catalogs = PostgresCatalogRepository(connection)
+    items = PostgresItemRepository(connection)
     return {
         "ingest": IngestHandler(
             batches=PostgresBatchRepository(connection),
             files=DiskFileStore(storage_root),
-            catalogs=PostgresCatalogRepository(connection),
-            items=PostgresItemRepository(connection),
+            catalogs=catalogs,
+            items=items,
         ),
+        "reapply": ReapplyHandler(catalogs=catalogs, items=items),
     }
 
 

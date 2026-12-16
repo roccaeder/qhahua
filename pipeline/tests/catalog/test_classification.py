@@ -8,7 +8,9 @@ from qhahua_etl.catalog import (
     Classification,
     ClassificationStrategy,
     Classifier,
+    Decision,
     Match,
+    MemoryStrategy,
     Method,
     ReviewReason,
     Rule,
@@ -114,8 +116,40 @@ class TestSimilarityStrategy:
         assert self.strategy.classify(()) is None
 
 
+class TestMemoryStrategy:
+    strategy = MemoryStrategy((Decision("Caja organizadora, 30 L", FRUIT_CONTAINER),))
+
+    def classify(self, description: str) -> Verdict:
+        return self.strategy.classify(words_of(description))
+
+    def test_remembers_the_family_chosen_for_the_same_description(self) -> None:
+        assert self.classify("CAJA ORGANIZADORA 30 L") == Match(
+            FRUIT_CONTAINER, 1.0, Method.MANUAL
+        )
+
+    def test_a_different_description_is_not_remembered(self) -> None:
+        assert self.classify("CAJA ORGANIZADORA 50 L") is None
+
+
 class TestClassifier:
     classifier = Classifier.for_catalog(Catalog(rules=RULES, materials=(), brands=()))
+
+    def test_a_decision_beats_the_rules(self) -> None:
+        catalog = Catalog(
+            rules=RULES,
+            materials=(),
+            brands=(),
+            decisions=(Decision("TERMO ACERO 24OZ", MUG),),
+        )
+
+        result = Classifier.for_catalog(catalog).classify("termo acero 24oz")
+
+        assert result == Classification(
+            product_family_id=MUG,
+            confidence=1.0,
+            method=Method.MANUAL,
+            review_reason=None,
+        )
 
     def test_exact_rule_comes_first(self) -> None:
         assert self.classifier.classify("TERMO ACERO 24OZ") == Classification(

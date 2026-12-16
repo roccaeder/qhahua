@@ -1,9 +1,9 @@
 """Qué familia del catálogo es cada fila, según su descripción.
 
-Patrón Strategy: el `Classifier` prueba sus estrategias en orden y se queda con
-la primera que responde. Cada estrategia decide sola si está segura; si no, no
-responde y pasa a la siguiente. Ninguna fila se descarta: lo que nadie
-clasifica sale con su motivo de revisión.
+Patrón Strategy: el `Classifier` prueba sus estrategias en orden (memoria,
+reglas, similitud) y se queda con la primera que responde. Cada estrategia
+decide sola si está segura; si no, no responde y pasa a la siguiente.
+Ninguna fila se descarta: lo que nadie clasifica sale con su motivo de revisión.
 """
 
 from collections.abc import Iterable, Sequence
@@ -13,7 +13,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Protocol
 
-from qhahua_etl.catalog.models import Catalog, Rule
+from qhahua_etl.catalog.models import Catalog, Decision, Rule
 from qhahua_etl.catalog.text import normalize, words
 
 FULL_CONFIDENCE = 1.0
@@ -25,6 +25,8 @@ _SIMILARITY_CACHE_SIZE = 100_000
 
 
 class Method(StrEnum):
+    # Lo decidió una persona en la revisión (memoria): nunca lo pisan las reglas.
+    MANUAL = "manual"
     RULE = "rule"
     SIMILARITY = "similarity"
     # Agrupada con descripciones parecidas (grouping.py).
@@ -101,6 +103,24 @@ def _pick(scored: Iterable[tuple[tuple[float, int], int]], method: Method) -> Ve
         return Ambiguous(families, method)
     (family,) = families
     return Match(family, best[0], method)
+
+
+class MemoryStrategy:
+    """La subcategoría que una persona ya eligió para esta misma descripción.
+
+    Compara las palabras de la descripción limpia (sin mayúsculas, tildes ni
+    puntuación): "Caja, 30 L" y "CAJA 30 L" son la misma.
+    """
+
+    def __init__(self, decisions: Iterable[Decision]) -> None:
+        self._families = {
+            words(normalize(decision.description)): decision.product_family_id
+            for decision in decisions
+        }
+
+    def classify(self, description_words: Sequence[str]) -> Verdict:
+        family = self._families.get(tuple(description_words))
+        return None if family is None else Match(family, FULL_CONFIDENCE, Method.MANUAL)
 
 
 class RuleStrategy:
@@ -184,8 +204,15 @@ class Classifier:
 
     @classmethod
     def for_catalog(cls, catalog: Catalog) -> Classifier:
-        """Primero las reglas exactas, después la similitud."""
-        return cls([RuleStrategy(catalog.rules), SimilarityStrategy(catalog.rules)])
+        """Primero lo decidido por personas, después las reglas exactas y la
+        similitud. Lo que nadie reconoce se agrupa después (grouping.py)."""
+        return cls(
+            [
+                MemoryStrategy(catalog.decisions),
+                RuleStrategy(catalog.rules),
+                SimilarityStrategy(catalog.rules),
+            ]
+        )
 
     def classify(self, description: str) -> Classification:
         description_words = words(normalize(description))

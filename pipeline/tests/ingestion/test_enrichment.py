@@ -5,11 +5,13 @@ from decimal import Decimal
 import polars as pl
 import pytest
 
-from qhahua_etl.catalog.models import Brand, Catalog, Material, Rule
+from qhahua_etl.catalog.models import Brand, Catalog, Decision, Material, Rule
 from qhahua_etl.ingestion.enrichment import (
     OUTLIER_MIN_GROUP,
     enrich,
+    reclassify,
 )
+from qhahua_etl.ingestion.items import LOADED_SCHEMA
 from qhahua_etl.ingestion.veritrade import type_rows
 from tests.ingestion.veritrade_file import VALID_TEXT, sheet
 
@@ -181,3 +183,48 @@ def test_unclassified_rows_are_never_outliers() -> None:
     rows = enriched(*(priced(fob, description="BOLIGRAFO") for fob in fobs))
 
     assert not rows["is_outlier"].any()
+
+
+# ── Reclasificación ───────────────────────────────────────────────────────
+
+
+def loaded(*rows: tuple[int, str, str]) -> pl.DataFrame:
+    """Filas ya cargadas: (lote, descripción, FOB) con 1 unidad cada una."""
+    return pl.DataFrame(
+        [
+            (index, batch, description, Decimal(fob), Decimal(1), "U")
+            for index, (batch, description, fob) in enumerate(rows, start=1)
+        ],
+        schema=LOADED_SCHEMA,
+        orient="row",
+    )
+
+
+def test_reclassify_remembers_the_decisions_of_the_review() -> None:
+    catalog = Catalog(
+        rules=(),
+        materials=(),
+        brands=(),
+        decisions=(Decision("ALINEADOR DENTAL, KIT", JARRA),),
+    )
+
+    row = reclassify(loaded((1, "alineador dental kit", "10")), catalog).row(
+        0, named=True
+    )
+
+    assert row["product_family_id"] == JARRA
+    assert row["classification_method"] == "manual"
+    assert row["review_reason"] is None
+    assert row["description_group"] is None
+
+
+def test_reclassify_looks_for_odd_prices_within_each_batch() -> None:
+    usual = [(1, "TERMO", "1")] * (OUTLIER_MIN_GROUP - 1)
+
+    rows = reclassify(loaded(*usual, (1, "TERMO", "10"), (2, "TERMO", "10")), CATALOG)
+
+    assert rows["is_outlier"].to_list() == [False] * (OUTLIER_MIN_GROUP - 1) + [
+        True,
+        False,
+    ]
+    assert rows["id"].to_list() == list(range(1, OUTLIER_MIN_GROUP + 2))

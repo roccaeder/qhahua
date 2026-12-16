@@ -10,7 +10,14 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import TupleRow, class_row
 
-from qhahua_etl.catalog.models import Brand, Catalog, Family, Material, Rule
+from qhahua_etl.catalog.models import (
+    Brand,
+    Catalog,
+    Decision,
+    Family,
+    Material,
+    Rule,
+)
 
 
 class CatalogRepository(Protocol):
@@ -33,6 +40,10 @@ FAMILIES_SQL = sql.SQL(
     "AND s.organization_id = f.organization_id "
     "WHERE f.organization_id = %s ORDER BY f.id"
 )
+DECISIONS_SQL = sql.SQL(
+    "SELECT description, product_family_id FROM description_decisions "
+    "WHERE organization_id = %s ORDER BY id"
+)
 
 
 class PostgresCatalogRepository:
@@ -45,6 +56,7 @@ class PostgresCatalogRepository:
             materials=self._fetch(MATERIALS_SQL, Material, organization_id),
             brands=self._fetch(BRANDS_SQL, Brand, organization_id),
             families=self._fetch(FAMILIES_SQL, Family, organization_id),
+            decisions=self._fetch(DECISIONS_SQL, Decision, organization_id),
         )
 
     def _fetch[T](

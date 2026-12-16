@@ -42,8 +42,18 @@ class Family:
 
 
 @dataclass(frozen=True, slots=True)
+class Decision:
+    """La subcategoría que una persona eligió para una descripción en la
+    revisión (tabla description_decisions, la escribe Rails)."""
+
+    description: str
+    product_family_id: int
+
+
+@dataclass(frozen=True, slots=True)
 class Catalog:
     rules: tuple[Rule, ...]
     materials: tuple[Material, ...]
     brands: tuple[Brand, ...]
     families: tuple[Family, ...] = ()
+    decisions: tuple[Decision, ...] = ()

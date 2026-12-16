@@ -6,6 +6,7 @@ from qhahua_etl.catalog.classification import (
     ClassificationStrategy,
     Classifier,
     Match,
+    MemoryStrategy,
     Method,
     ReviewReason,
     RuleStrategy,
@@ -17,7 +18,14 @@ from qhahua_etl.catalog.extraction import (
     AttributeExtractor,
     ExtractedAttributes,
 )
-from qhahua_etl.catalog.models import Brand, Catalog, Family, Material, Rule
+from qhahua_etl.catalog.models import (
+    Brand,
+    Catalog,
+    Decision,
+    Family,
+    Material,
+    Rule,
+)
 from qhahua_etl.catalog.repository import CatalogRepository, PostgresCatalogRepository
 from qhahua_etl.catalog.text import normalize
 
@@ -31,9 +39,11 @@ __all__ = [
     "Classification",
     "ClassificationStrategy",
     "Classifier",
+    "Decision",
     "ExtractedAttributes",
     "Family",
     "Match",
+    "MemoryStrategy",
     "Material",
     "Method",
     "PostgresCatalogRepository",
