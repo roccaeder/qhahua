@@ -74,7 +74,7 @@ jobs:
     # Los tests leen el catálogo de una base real; las tablas las crea Rails.
     services:
       postgres:
-        image: postgres
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -133,7 +133,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
