@@ -121,5 +121,7 @@ def test_processing_a_batch_again_leaves_the_same_rows(
     assert row == ("completed", 2)
 
 
-def test_the_worker_handles_ingest_and_reapply(db: Connection, tmp_path: Path) -> None:
-    assert build_handlers(db, tmp_path).keys() == {"ingest", "reapply"}
+def test_the_worker_handles_ingest_reapply_and_export(
+    db: Connection, tmp_path: Path
+) -> None:
+    assert build_handlers(db, tmp_path).keys() == {"ingest", "reapply", "export"}

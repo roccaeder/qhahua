@@ -538,6 +538,7 @@ dependencies = [
     { name = "polars" },
     { name = "psycopg", extra = ["binary"] },
     { name = "scikit-learn" },
+    { name = "xlsxwriter" },
 ]
 
 [package.dev-dependencies]
@@ -557,6 +558,7 @@ requires-dist = [
     { name = "polars", specifier = ">=2.2.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
+    { name = "xlsxwriter", specifier = ">=3.3.5" },
 ]
 
 [package.metadata.requires-dev]
