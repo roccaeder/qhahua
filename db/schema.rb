@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -95,8 +95,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000001) do
     t.index ["header_warning_confirmed_by_id"], name: "index_import_batches_on_header_warning_confirmed_by_id"
     t.index ["organization_id", "file_checksum"], name: "index_import_batches_on_organization_id_and_file_checksum", unique: true
     t.index ["uploaded_by_id"], name: "index_import_batches_on_uploaded_by_id"
-    t.check_constraint "current_step IS NULL OR (current_step::text = ANY (ARRAY['check'::character varying, 'clean'::character varying, 'classify'::character varying, 'load'::character varying]::text[]))", name: "import_batches_current_step_valid"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "import_batches_status_valid"
+    t.check_constraint "current_step IS NULL OR (current_step::text = ANY (ARRAY['check'::character varying::text, 'clean'::character varying::text, 'classify'::character varying::text, 'load'::character varying::text]))", name: "import_batches_current_step_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'queued'::character varying::text, 'processing'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text])", name: "import_batches_status_valid"
   end
 
   create_table "materials", force: :cascade do |t|
@@ -187,6 +187,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000001) do
     t.jsonb "row_errors", default: [], null: false
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.datetime "updated_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.string "description_group"
     t.index "organization_id, COALESCE(declared_on, '-infinity'::date) DESC, id DESC", name: "index_normalized_import_items_records_order"
     t.index ["brand_id"], name: "index_normalized_import_items_on_brand_id"
     t.index ["import_batch_id"], name: "index_normalized_import_items_on_import_batch_id"
@@ -195,8 +196,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000001) do
     t.index ["organization_id", "period_month"], name: "idx_on_organization_id_period_month_08c7ef6218"
     t.index ["organization_id", "product_family_id"], name: "idx_on_organization_id_product_family_id_285b70dbcc"
     t.index ["product_family_id"], name: "index_normalized_import_items_on_product_family_id"
-    t.check_constraint "classification_method IS NULL OR (classification_method::text = ANY (ARRAY['rule'::character varying, 'similarity'::character varying]::text[]))", name: "normalized_import_items_method_valid"
-    t.check_constraint "review_reason IS NULL OR (review_reason::text = ANY (ARRAY['ambiguous'::character varying, 'unclassified'::character varying]::text[]))", name: "normalized_import_items_review_reason_valid"
+    t.check_constraint "classification_method IS NULL OR (classification_method::text = ANY (ARRAY['rule'::character varying, 'similarity'::character varying, 'group'::character varying]::text[]))", name: "normalized_import_items_method_valid"
+    t.check_constraint "review_reason IS NULL OR (review_reason::text = ANY (ARRAY['ambiguous'::character varying, 'unclassified'::character varying, 'suggested'::character varying]::text[]))", name: "normalized_import_items_review_reason_valid"
   end
 
   create_table "organizations", force: :cascade do |t|
@@ -222,7 +223,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000001) do
     t.boolean "retryable", default: false, null: false
     t.index ["organization_id"], name: "index_pipeline_jobs_on_organization_id"
     t.index ["run_after", "id"], name: "index_pipeline_jobs_pending", where: "((status)::text = 'pending'::text)"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "pipeline_jobs_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'running'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text])", name: "pipeline_jobs_status_valid"
   end
 
   create_table "product_families", force: :cascade do |t|
