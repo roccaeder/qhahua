@@ -314,6 +314,7 @@ Replanteada el 15-dic-2026 con el export reducido de Veritrade: con un catálogo
 | C4 | #94 | Deshacer decisiones con su historial; medir la precisión con 200 filas etiquetadas (local) | M |
 | D | — | Nombres de grupo con IA: solo si la precisión de C4 lo justifica | — |
 
+- **Hecho (#90):** `catalog/grouping.py` agrupa las descripciones sin regla con `scikit-learn` (TF-IDF de 1 y 2 palabras y clustering jerárquico coseno, umbral 0,80) usando **solo el texto antes de la primera coma**. Con la descripción completa, marcas y modelos separaban productos iguales: con el Excel de prueba salían 415 grupos; así salen 250, y los 30 con más FOB cubren el 83 % del FOB. Cada fila guarda su grupo en `normalized_import_items.description_group`; método `group`; el grupo parecido a una subcategoría la asigna (≥ 0,90) o la sugiere (≥ 0,50, motivo `suggested`). **Recortes frente al issue:** sin tabla `description_groups` (basta la columna); se agrupa dentro de cada carga, no toda la empresa; umbrales como constantes con nombre, sin variables de entorno.
 - **Pendiente de RV-01:** avisar que un lote terminó (`ingestion.batch_completed`). El lote lo cierra el worker de Python, que no puede publicar en el `EventBus` de Rails; se resuelve en #91 si la pantalla lo necesita.
 - **Datos reales:** el Excel de prueba no va al repo (es público). Las pruebas con ese archivo se corren en local; el CI usa archivos inventados.
 
