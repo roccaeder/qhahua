@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qhahua.app/contracts/reapply/v1",
+  "title": "Trabajo reapply v1",
+  "description": "Volver a clasificar las filas ya cargadas de una empresa (memoria, reglas, similitud y grupos) sin releer los Excel.",
+  "type": "object",
+  "required": ["schema_version", "organization_id"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Versión del contrato. Un cambio incompatible crea un esquema v2.",
+      "const": 1
+    },
+    "organization_id": {
+      "description": "Empresa cuyas filas se reclasifican.",
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -77,7 +77,7 @@ app/shared/                 # Money, Result, EventBus
 pipeline/src/qhahua_etl/<modulo>/   # ingestion/, catalog/, exports/, shared/
 ```
 
-El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply_rules`, `export`). Un `kind` nuevo = un handler nuevo, sin tocar los existentes.
+El worker Python despacha por `pipeline_jobs.kind` (`ingest`, `reapply`, `export`). Un `kind` nuevo = un handler nuevo, sin tocar los existentes.
 
 ### Shared: `Result` y `EventBus`
 

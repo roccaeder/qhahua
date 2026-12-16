@@ -5,6 +5,7 @@ Rails y el worker de Python solo se hablan por la tabla `pipeline_jobs`: Rails d
 | Contrato | Lo arma | Lo valida |
 | --- | --- | --- |
 | [`ingest.schema.json`](ingest.schema.json) (v1) | Rails, al encolar un lote | Python, al tomar el trabajo |
+| [`reapply.schema.json`](reapply.schema.json) (v1) | Rails, después de una decisión de la revisión | Python, al tomar el trabajo |
 
 ## Quién revisa qué
 
@@ -21,7 +22,7 @@ Un fixture inválido se llama `<campo>--<motivo>.json`; el campo es el único qu
 
 1. Crea `<kind>.schema.json` con `$id` `https://qhahua.app/contracts/<kind>/v1`, `schema_version` con `const: 1` y `additionalProperties: false`.
 2. Agrega fixtures válidos e inválidos en `fixtures/<kind>/`.
-3. Agrega el tipo a los tests de los dos lados.
+3. Agrega el tipo a `KINDS` en los tests de los dos lados (`test/contracts/contracts_test.rb` y `pipeline/tests/shared/test_contracts.py`).
 
 `assert_matches_contract` entiende solo `type` (`integer`, `string`), `const`, `minimum` y `minLength`. Si usas otra regla, el ayudante falla y avisa: agrégala allí primero.
 
