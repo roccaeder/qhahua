@@ -1,0 +1,55 @@
+<%= render "shared/page_header", title: @group.name,
+      breadcrumb: [ t("navigation.items.review"), review_groups_path(Current.organization) ],
+      subtitle: t(".subtitle", rows: number_with_delimiter(@group.rows_count), fob: Money.usd(@group.fob_usd || 0)) %>
+
+<div class="split">
+  <section class="card overflow-x-auto self-start">
+    <h2 class="card-title"><%= t(".examples") %></h2>
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col"><%= t(".description") %></th>
+          <th scope="col" class="num"><%= t("review.groups.index.rows") %></th>
+          <th scope="col" class="num"><%= t("review.groups.index.fob") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @examples.each do |example| %>
+          <tr>
+            <td class="max-w-96 whitespace-normal"><%= example.description.presence || t(".no_description") %></td>
+            <td class="num"><%= number_with_delimiter(example.rows_count) %></td>
+            <td class="num"><%= Money.usd(example.fob_usd || 0) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card max-w-md self-start">
+    <h2 class="card-title"><%= t(".assign") %></h2>
+    <p class="mb-3"><%= t(".suggestion") %> <%= render "suggestion", group: @group %></p>
+
+    <% if !allowed_to?(Review::ReviewDecision.new, :create?) %>
+      <p class="note"><%= t(".not_allowed") %></p>
+    <% elsif @family_labels.empty? %>
+      <div class="callout callout-warn">
+        <p><%= t(".no_families") %></p>
+        <% if allowed_to?(Catalog::ProductFamily.new, :create?) %>
+          <%= link_to t(".create_family"), new_product_family_path(Current.organization), class: "btn btn-sm btn-secondary mt-2" %>
+        <% end %>
+      </div>
+    <% else %>
+      <%= form_with url: review_decisions_path(Current.organization), class: "grid gap-3" do |form| %>
+        <%= form.hidden_field :group, value: @group.name %>
+        <div class="grid gap-1">
+          <%= form.label :family_id, Review::ReviewDecision.human_attribute_name(:product_family_id) %>
+          <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
+                { selected: @group.suggested_family_id, include_blank: @group.suggested_family_id ? nil : t("catalog.choose") },
+                required: true, class: "field" %>
+        </div>
+        <p class="note"><%= t(".remembered") %></p>
+        <div><%= form.submit t(".submit"), class: "btn btn-primary" %></div>
+      <% end %>
+    <% end %>
+  </section>
+</div>

@@ -1,0 +1,47 @@
+<%= render "shared/page_header", title: t(".title"), subtitle: t(".subtitle") %>
+
+<% if @groups.empty? %>
+  <p class="text-muted"><%= t(".empty") %></p>
+<% else %>
+  <div class="kpis mb-4">
+    <div class="kpi">
+      <p class="kpi-label"><%= t(".groups") %></p>
+      <p class="kpi-value" id="pending-groups"><%= number_with_delimiter(@groups.size) %></p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label"><%= t(".rows") %></p>
+      <p class="kpi-value"><%= number_with_delimiter(@groups.sum(&:rows_count)) %></p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label"><%= t(".fob") %></p>
+      <p class="kpi-value"><%= Money.usd(@groups.sum { |group| group.fob_usd || 0 }).to_compact_s %></p>
+    </div>
+  </div>
+
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col"><%= t(".group") %></th>
+          <th scope="col"><%= t(".suggestion") %></th>
+          <th scope="col" class="num"><%= t(".rows") %></th>
+          <th scope="col" class="num"><%= t(".fob") %></th>
+          <th scope="col"><span class="sr-only"><%= t("catalog.actions") %></span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @groups.each do |group| %>
+          <tr>
+            <td class="max-w-64 truncate font-medium" title="<%= group.name %>"><%= group.name %></td>
+            <td><%= render "suggestion", group: group %></td>
+            <td class="num"><%= number_with_delimiter(group.rows_count) %></td>
+            <td class="num"><%= Money.usd(group.fob_usd || 0) %></td>
+            <td class="text-right">
+              <%= link_to t(".review"), review_group_path(Current.organization, name: group.name), class: "btn btn-sm btn-ghost" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

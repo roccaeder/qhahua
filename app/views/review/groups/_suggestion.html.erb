@@ -1,0 +1,8 @@
+<%# La subcategoría que el worker sugiere para el grupo, o "Nueva" si ninguna se parece. %>
+<% label = @family_labels[group.suggested_family_id] %>
+<% if label %>
+  <span class="pill pill-accent max-w-64 truncate" title="<%= label %>"><%= label %></span>
+  <span class="note"><%= number_to_percentage(group.confidence.to_d * 100, precision: 0) %></span>
+<% else %>
+  <span class="pill"><%= t("review.groups.new_group") %></span>
+<% end %>

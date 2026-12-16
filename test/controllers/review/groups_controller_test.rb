@@ -1,0 +1,124 @@
+require "test_helper"
+
+class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  setup do
+    @organization = identity_organizations(:acme)
+    Current.set(organization: @organization) do
+      @batch = Ingestion::ImportBatch.create!(uploaded_by: users(:one), file_checksum: "grupos==")
+      @family = Catalog::Category.create!(name: "Salud").subcategories.create!(name: "Ortodoncia")
+        .product_families.create!(name: "Alineadores", unit: Catalog::Unit.create!(name: "Unidad", symbol: "u"))
+    end
+  end
+
+  test "lists the pending groups by FOB, with their suggestion" do
+    item("caja", "CAJA ORGANIZADORA", fob: 100)
+    item("alineador", "ALINEADOR DENTAL", fob: 900, review_reason: "suggested",
+      candidate_family_ids: [ @family.id ], classification_confidence: 0.72)
+    sign_in_as users(:one)
+
+    get review_groups_path("acme")
+
+    assert_response :success
+    assert_equal [ "alineador", "caja" ], css_select("tbody tr td:first-child").map { |cell| cell.text.strip }
+    assert_select "tbody tr:first-child .pill-accent", "Salud › Ortodoncia › Alineadores"
+    assert_select "tbody tr:first-child .note", "72 %"
+    assert_select "tbody tr:last-child .pill", I18n.t("review.groups.new_group")
+    assert_select "#pending-groups", "2"
+    assert_select "#sidebar a[aria-current='page']", text: /#{I18n.t("navigation.items.review")}/
+  end
+
+  test "without pending groups says so" do
+    sign_in_as users(:one)
+
+    get review_groups_path("acme")
+
+    assert_select "p", I18n.t("review.groups.index.empty")
+  end
+
+  test "a group shows its examples and offers the suggested family" do
+    item("alineador", "ALINEADOR DENTAL, KIT", review_reason: "suggested", candidate_family_ids: [ @family.id ],
+      classification_confidence: 0.6)
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "alineador")
+
+    assert_response :success
+    assert_select "h1", "alineador"
+    assert_select "tbody td", "ALINEADOR DENTAL, KIT"
+    assert_select "form[action='#{review_decisions_path("acme")}'] select[name='family_id'] option[selected][value='#{@family.id}']"
+  end
+
+  test "without families an admin is offered to create one" do
+    item("caja", "CAJA ORGANIZADORA")
+    Current.set(organization: @organization) { @family.destroy! }
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "caja")
+
+    assert_response :success
+    assert_select ".callout-warn a[href='#{new_product_family_path("acme")}']"
+  end
+
+  test "a group already resolved goes back to the list" do
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "no existe")
+
+    assert_redirected_to review_groups_path("acme")
+  end
+
+  test "assigning a group remembers it, leaves the queue and asks to reclassify" do
+    item("alineador", "ALINEADOR DENTAL")
+    sign_in_as users(:one)
+
+    assert_enqueued_with(job: Ingestion::ReapplyJob, args: [ @organization.id ]) do
+      post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id }
+    end
+
+    assert_redirected_to review_groups_path("acme")
+    assert_equal I18n.t("review.decisions.create.assigned", group: "alineador"), flash[:notice]
+    follow_redirect!
+    assert_select "p", I18n.t("review.groups.index.empty")
+  end
+
+  test "an unknown family is explained" do
+    item("alineador", "ALINEADOR DENTAL")
+    sign_in_as users(:one)
+
+    post review_decisions_path("acme"), params: { group: "alineador", family_id: 0 }
+
+    assert_equal I18n.t("review.decisions.create.unknown_family"), flash[:alert]
+  end
+
+  test "a viewer sees the groups but cannot assign them" do
+    item("alineador", "ALINEADOR DENTAL")
+    Identity::Membership.create!(user: users(:two), organization: @organization, role: "viewer")
+    sign_in_as users(:two)
+
+    get review_group_path("acme", name: "alineador")
+    assert_response :success
+    assert_select "form[action='#{review_decisions_path("acme")}']", count: 0
+
+    post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id }
+    assert_response :forbidden
+  end
+
+  test "another organization's review is not reachable" do
+    sign_in_as users(:one)
+
+    get review_groups_path("globex")
+
+    assert_response :not_found
+  end
+
+  private
+    def item(group, description, fob: 10, **attributes)
+      Current.set(organization: @organization) do
+        Ingestion::NormalizedImportItem.create!(import_batch: @batch, excel_row: Ingestion::NormalizedImportItem.unscoped.count + 7,
+          description_group: group, commercial_description: description, fob_usd: fob,
+          classification_method: "group", review_reason: "unclassified", **attributes)
+      end
+    end
+end
