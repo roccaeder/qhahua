@@ -61,10 +61,10 @@ class Catalog::CatalogScreensTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 1
     get subcategories_path("acme", q: "vid")
     assert_select "tbody td", "Vidrio"
-    assert_select "#results-count", "1 subcategoría"
+    assert_select "#results-count", "1 categoría"
     get subcategories_path("acme", q: "nada")
     assert_select "p", I18n.t("catalog.no_matches")
-    assert_select "#results-count", "0 subcategorías"
+    assert_select "#results-count", "0 categorías"
   end
 
   test "the filters apply on their own, without a search button" do
@@ -100,7 +100,7 @@ class Catalog::CatalogScreensTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
 
     delete category_path("acme", @category)
-    assert_match "subcategorías", flash[:alert]
+    assert_match "existen categorías", flash[:alert]
     delete subcategory_path("acme", @subcategory)
     assert_not in_acme { Catalog::Subcategory.exists?(@subcategory.id) }
   end
