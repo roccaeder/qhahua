@@ -60,6 +60,7 @@ es:
         supplier: "Proveedor"
         country: "País de origen"
         tariff_code: "Partida"
+        hide_out_of_market: "Ocultar fuera de mercado"
     errors:
       models:
         records/filter:
@@ -282,6 +283,16 @@ es:
       edit:
         title: "Editar regla"
 
+  exports:
+    status:
+      preparing: "Preparando tu archivo…"
+      ready:
+        one: "Descargar %{filename} · 1 fila"
+        other: "Descargar %{filename} · %{count} filas"
+      failed: "No se pudo preparar el archivo. Vuelve a intentarlo."
+      expired: "Este enlace venció. Vuelve a descargar desde Registros."
+      invalid: "Revisa los filtros antes de descargar: %{errors}."
+
   records:
     unclassified: "Sin clasificar"
     records:
@@ -310,6 +321,7 @@ es:
         quantity: "Cantidad"
         fob: "FOB"
         cif: "CIF"
+        download: "Descargar Excel"
         pagination: "Páginas"
         first_page: "Volver al inicio"
         next_page: "Siguientes"

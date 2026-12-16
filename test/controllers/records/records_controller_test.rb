@@ -51,6 +51,22 @@ class Records::RecordsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr:has(.pill-warn) td", text: "US$ 50,00"
   end
 
+  test "the Excel button carries the filter being viewed, and out of market rows can be hidden" do
+    item(commercial_description: "TERMO ESCOLAR", origin_country: "CHINA", out_of_market: true)
+    item(commercial_description: "TERMO DE ACERO", origin_country: "CHINA")
+    sign_in_as users(:one)
+
+    get records_path("acme", country: "CHINA", hide_out_of_market: "1")
+
+    assert_select "tbody tr", 1
+    assert_select "#records-filters input[type='checkbox'][name='hide_out_of_market'][checked]"
+    assert_select "form#export-form[action='#{exports_path("acme")}']" do
+      assert_select "input[name='country'][value='CHINA']"
+      assert_select "input[name='hide_out_of_market'][value='1']"
+    end
+    assert_select "#export-status"
+  end
+
   test "an invalid filter shows its errors and no table" do
     item(declared_on: "2026-02-01")
     sign_in_as users(:one)
