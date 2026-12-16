@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -89,6 +89,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000002) do
     t.index ["organization_id", "description"], name: "index_description_decisions_on_organization_id_and_description", unique: true
     t.index ["organization_id"], name: "index_description_decisions_on_organization_id"
     t.index ["product_family_id"], name: "index_description_decisions_on_product_family_id"
+  end
+
+  create_table "export_requests", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "requested_by_id", null: false
+    t.string "status", default: "queued", null: false
+    t.jsonb "filter", default: {}, null: false
+    t.string "file_key", null: false
+    t.integer "row_count"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["file_key"], name: "index_export_requests_on_file_key", unique: true
+    t.index ["organization_id"], name: "index_export_requests_on_organization_id"
+    t.index ["requested_by_id"], name: "index_export_requests_on_requested_by_id"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "export_requests_status_valid"
   end
 
   create_table "import_batches", force: :cascade do |t|
@@ -320,6 +336,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000002) do
   add_foreign_key "description_decisions", "organizations"
   add_foreign_key "description_decisions", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "description_decisions", "users", column: "decided_by_id"
+  add_foreign_key "export_requests", "organizations"
+  add_foreign_key "export_requests", "users", column: "requested_by_id"
   add_foreign_key "import_batches", "organizations"
   add_foreign_key "import_batches", "users", column: "header_warning_confirmed_by_id"
   add_foreign_key "import_batches", "users", column: "uploaded_by_id"
