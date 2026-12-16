@@ -23,6 +23,7 @@ module Review
       return redirect_to(review_groups_path(Current.organization), notice: t(".resolved")) unless @group
 
       @examples = query.examples(@group.name)
+      @family_options = Catalog.family_form_options(Current.organization).value
     end
 
     private

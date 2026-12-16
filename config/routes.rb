@@ -48,7 +48,9 @@ Rails.application.routes.draw do
   scope "/o/:slug/review", module: :review, as: :review do
     get "/", to: "groups#index", as: :groups
     get "/group", to: "groups#show", as: :group
-    resources :decisions, only: :create
+    resources :decisions, only: :create do
+      post :with_new_family, on: :collection, action: :create_with_new_family
+    end
   end
 
   # Tras el login: redirige a la empresa por defecto del usuario.

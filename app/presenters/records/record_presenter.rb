@@ -13,7 +13,7 @@ module Records
     QUANTITY_PRECISION = 3
     MISSING = "–".freeze
 
-    delegate :id, :commercial_description, :supplier_name, :origin_country, :tariff_code, to: :@record
+    delegate :id, :commercial_description, :supplier_name, :origin_country, :tariff_code, :out_of_market?, to: :@record
 
     def initialize(record, family_labels:)
       @record = record

@@ -70,7 +70,11 @@
             <tr id="<%= dom_id(record) %>">
               <td><%= row.declared_on %></td>
               <td class="max-w-48 truncate" title="<%= row.commercial_description %>"><%= row.commercial_description %></td>
-              <td class="max-w-40 truncate" title="<%= row.family %>"><%= row.family %></td>
+              <td class="max-w-40 truncate" title="<%= row.family %>">
+                <%# La marca va primero: con un nombre largo, el final de la celda se corta. %>
+                <% if row.out_of_market? %><span class="pill pill-warn"><%= t(".out_of_market") %></span><% end %>
+                <%= row.family %>
+              </td>
               <td><%= row.supplier_name %></td>
               <td><%= row.origin_country %></td>
               <td><%= row.tariff_code %></td>

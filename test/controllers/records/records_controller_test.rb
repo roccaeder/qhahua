@@ -38,6 +38,19 @@ class Records::RecordsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='country'] option[selected]", "CHINA"
   end
 
+  test "an out of market record keeps its family and FOB and shows the mark" do
+    item(commercial_description: "TERMO ESCOLAR", product_family_id: @family.id, fob_usd: 50, out_of_market: true)
+    item(commercial_description: "TERMO DE ACERO", product_family_id: @family.id, fob_usd: 70)
+    sign_in_as users(:one)
+
+    get records_path("acme")
+
+    assert_select "tbody tr", 2
+    assert_select "tbody tr .pill-warn", count: 1, text: I18n.t("records.records.index.out_of_market")
+    assert_select "tbody tr:has(.pill-warn) td", text: /Menaje › Termos › Termo/
+    assert_select "tbody tr:has(.pill-warn) td", text: "US$ 50,00"
+  end
+
   test "an invalid filter shows its errors and no table" do
     item(declared_on: "2026-02-01")
     sign_in_as users(:one)
