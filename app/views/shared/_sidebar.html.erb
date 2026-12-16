@@ -19,6 +19,9 @@
                 <%= link_to item.path, class: "#{classes} #{current ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2 hover:text-ink"}",
                       aria: { current: ("page" if current) } do %>
                   <%= render "shared/icon", name: item.icon %><%= t("navigation.items.#{item.key}") %>
+                  <% if item.count&.positive? %>
+                    <span class="pill pill-warn ml-auto" title="<%= t("navigation.pending", count: item.count) %>"><%= number_with_delimiter(item.count) %></span>
+                  <% end %>
                 <% end %>
               <% else %>
                 <span class="<%= classes %> text-muted">

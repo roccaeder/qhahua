@@ -326,6 +326,16 @@ es:
         rows: "Filas"
         fob: "FOB"
         review: "Revisar"
+        more: "Ver más"
+        progress:
+          one: "1 grupo decidido · %{percent} % del FOB clasificado"
+          other: "%{count} grupos decididos · %{percent} % del FOB clasificado"
+        progress_label: "FOB clasificado"
+        decisions: "Últimas decisiones"
+        no_decisions: "Todavía no hay decisiones."
+        decided_at: "Fecha"
+        user: "Usuario"
+        family: "Subcategoría"
       show:
         subtitle: "%{rows} filas · %{fob} FOB"
         resolved: "Ese grupo ya no tiene filas por revisar."
@@ -480,6 +490,9 @@ es:
     menu: "Abrir menú"
     sign_out: "Cerrar sesión"
     soon: "pronto"
+    pending:
+      one: "1 grupo por revisar"
+      other: "%{count} grupos por revisar"
     sections:
       data: "Datos"
       intelligence: "Inteligencia"
