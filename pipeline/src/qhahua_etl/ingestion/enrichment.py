@@ -27,6 +27,8 @@ from qhahua_etl.catalog.models import Catalog
 from qhahua_etl.ingestion.veritrade import DECIMAL_TYPE
 
 DESCRIPTION = "commercial_description"
+BATCH = "import_batch_id"
+POSITION = "_position"
 DECIMAL_PLACES = Decimal("0.000001")
 
 # Derechos que forman el costo puesto. El IGV y el IPM no entran: la empresa
@@ -71,6 +73,21 @@ def enrich(rows: pl.DataFrame, catalog: Catalog) -> pl.DataFrame:
         pl.col("declared_on").dt.truncate("1mo").alias("period_month"),
         pl.Series("landed_unit_usd", landed_unit_costs(described), dtype=DECIMAL_TYPE),
         pl.Series("is_outlier", outliers(described), dtype=pl.Boolean),
+    )
+
+
+def reclassify(rows: pl.DataFrame, catalog: Catalog) -> pl.DataFrame:
+    """Vuelve a clasificar filas ya cargadas, sin releer su Excel.
+
+    El precio atípico se recalcula dentro de cada lote, como al cargarlo.
+    """
+    described = describe(rows, catalog).with_row_index(POSITION)
+    flags = [False] * described.height
+    for batch in described.partition_by(BATCH):
+        for position, flag in zip(batch[POSITION], outliers(batch), strict=True):
+            flags[position] = flag
+    return described.drop(POSITION).with_columns(
+        pl.Series("is_outlier", flags, dtype=pl.Boolean)
     )
 
 

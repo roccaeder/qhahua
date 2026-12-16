@@ -53,6 +53,20 @@ class CatalogSeed:
     def brand(self, organization_id: int, name: str) -> int:
         return self._insert("brands", organization_id=organization_id, name=name)
 
+    def decision(self, organization_id: int, description: str, family_id: int) -> int:
+        user = self._insert(
+            "users",
+            email_address=f"revision-{organization_id}-{description}@example.com",
+            password_digest="x",
+        )
+        return self._insert(
+            "description_decisions",
+            organization_id=organization_id,
+            description=description,
+            product_family_id=family_id,
+            decided_by_id=user,
+        )
+
     def _insert(self, table: str, **values: str | int) -> int:
         columns = [*values, "created_at", "updated_at"]
         query = psycopg.sql.SQL(

@@ -4,7 +4,7 @@ from decimal import Decimal
 import polars as pl
 
 from qhahua_etl.catalog.models import Catalog, Rule
-from qhahua_etl.ingestion.enrichment import enrich
+from qhahua_etl.ingestion.enrichment import enrich, reclassify
 from qhahua_etl.ingestion.items import PostgresItemRepository
 from qhahua_etl.ingestion.veritrade import type_rows
 from tests.catalog_seed import CatalogSeed
@@ -93,3 +93,32 @@ def test_replacing_a_batch_keeps_other_batches_and_organizations(
         1,
         1,
     )
+
+
+def test_reclassification_updates_only_the_rows_of_the_organization(
+    db: Connection, seed: CatalogSeed
+) -> None:
+    owner = seed.organization("Andes Hogar")
+    other = seed.organization("Pacifico Menaje")
+    termo = seed.family(owner, "Termo")
+    jarra = seed.family(owner, "Jarra")
+    other_termo = seed.family(other, "Termo")
+    batch_id = add_batch(db, owner)
+    other_batch = add_batch(db, other)
+    repository = PostgresItemRepository(db)
+    repository.replace(owner, batch_id, rows_for(termo, {}))
+    repository.replace(other, other_batch, rows_for(other_termo, {}))
+    catalog = Catalog(rules=(Rule("termo", jarra),), materials=(), brands=())
+
+    loaded = repository.load(owner)
+    repository.update(owner, reclassify(loaded, catalog))
+
+    assert loaded.select("import_batch_id", "fob_usd").rows() == [
+        (batch_id, Decimal("106.430000"))
+    ]
+    families = db.execute(
+        "SELECT organization_id, product_family_id FROM normalized_import_items"
+        " WHERE import_batch_id IN (%s, %s) ORDER BY organization_id",
+        (batch_id, other_batch),
+    ).fetchall()
+    assert families == [(owner, jarra), (other, other_termo)]

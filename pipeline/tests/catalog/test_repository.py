@@ -4,6 +4,7 @@ from qhahua_etl.catalog import (
     Brand,
     Catalog,
     CatalogRepository,
+    Decision,
     Family,
     Material,
     PostgresCatalogRepository,
@@ -34,6 +35,18 @@ def test_loads_rules_materials_and_brands_of_the_organization(
     )
 
 
+def test_loads_the_decisions_made_in_the_review(
+    db: Connection, seed: CatalogSeed
+) -> None:
+    org = seed.organization("Andes Uno")
+    termo = seed.family(org, "Termo")
+    seed.decision(org, "TERMO KIT, 500 ML", termo)
+
+    catalog = PostgresCatalogRepository(db).load(org)
+
+    assert catalog.decisions == (Decision("TERMO KIT, 500 ML", termo),)
+
+
 def test_an_organization_never_sees_another_organizations_catalog(
     db: Connection, seed: CatalogSeed
 ) -> None:
@@ -45,9 +58,11 @@ def test_an_organization_never_sees_another_organizations_catalog(
     seed.rule(other, "jarra", seed.family(other, "Jarra"))
     seed.material(other, "Cerámica")
     seed.brand(other, "Wayra")
+    seed.decision(other, "JARRA DE VIDRIO", seed.family(other, "Vaso"))
 
     catalog = PostgresCatalogRepository(db).load(own)
 
+    assert catalog.decisions == ()
     assert [rule.keywords for rule in catalog.rules] == ["termo"]
     assert [material.name for material in catalog.materials] == ["Vidrio"]
     assert [brand.name for brand in catalog.brands] == ["Kallpa"]
