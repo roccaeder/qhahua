@@ -10,3 +10,9 @@
 #   EventBus.subscribe("ingestion.batch_completed") do |payload|
 #     Analytics::RefreshRollupsJob.perform_later(payload[:organization_id])
 #   end
+
+# Review → Ingestion: una decisión de la revisión cambia cómo se clasifican
+# las filas ya cargadas; el worker las reclasifica.
+EventBus.subscribe("review.decided") do |payload|
+  Ingestion::ReapplyJob.perform_later(payload[:organization_id])
+end

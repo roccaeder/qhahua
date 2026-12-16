@@ -6,6 +6,7 @@ module Ingestion
 
     CHANNEL = "pipeline_jobs"
     INGEST = "ingest"
+    REAPPLY = "reapply"
     STATUSES = %w[pending running completed failed].freeze
 
     validates :kind, presence: true
