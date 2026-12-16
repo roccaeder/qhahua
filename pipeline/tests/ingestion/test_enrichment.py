@@ -53,6 +53,21 @@ def test_a_description_without_a_rule_keeps_its_review_reason() -> None:
     assert row["review_reason"] == "unclassified"
 
 
+def test_descriptions_without_a_rule_are_grouped() -> None:
+    rows = enriched(
+        {"Descripcion Comercial": "ALINEADOR DENTAL, KIT INICIAL"},
+        {"Descripcion Comercial": "ALINEADOR DENTAL, KIT REFUERZO"},
+        {"Descripcion Comercial": "TERMO DE ACERO 500 ML"},
+    )
+
+    aligner, other_aligner, termo = rows.iter_rows(named=True)
+    assert aligner["description_group"] == other_aligner["description_group"]
+    assert aligner["classification_method"] == "group"
+    assert aligner["review_reason"] == "unclassified"
+    assert termo["description_group"] is None
+    assert termo["classification_method"] == "rule"
+
+
 def test_a_tie_between_families_is_ambiguous_with_its_candidates() -> None:
     catalog = Catalog(
         rules=(Rule("termo", TERMO), Rule("termo", OTRO_TERMO)),
