@@ -10,6 +10,10 @@ X, MODELO Y, 30 LTS"): dice qué es el producto. Con la descripción completa,
 las marcas, modelos y medidas separaban productos iguales (con un Excel real:
 415 grupos frente a 250, para 1.100 filas).
 
+Cada palabra se compara en singular ("envases" y "envase" son la misma) y las
+medidas escritas ("lts", "gramos") no cuentan: solo para agrupar, la
+descripción guardada no cambia.
+
 Cada grupo:
 
 - muy parecido a una: se asigna;
@@ -20,6 +24,7 @@ La revisión decide por grupo. Sin IA.
 """
 
 import re
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -59,8 +64,38 @@ IGNORED_WORDS = frozenset(
         # colores
         *("blanco", "blanca", "negro", "negra", "azul", "rojo", "roja"),
         *("verde", "amarillo", "gris", "transparente", "natural", "colores"),
+        # medidas escritas en letras (las que llevan dígitos ya quedan fuera)
+        *("lts", "ltr", "litro", "mililitro", "gramo", "grs", "kilo", "kgs"),
+        *("onza", "onz", "unid", "und", "cms", "mts", "metro", "pulgada"),
     }
 )
+
+# Una palabra de hasta este largo se compara tal cual ("mes", "tres", "base").
+SHORT_WORD = 4
+# Terminan en "s" sin ser plural: "express", "virus", "chasis".
+NOT_PLURAL_ENDINGS = ("ss", "us", "is")
+# Plural en "es" tras estas letras: "contenedores", "tapones", "papeles".
+PLURAL_ES_AFTER = frozenset("lrnd")
+
+
+def word_key(word: str) -> str:
+    """La forma con que se compara una palabra: igual en singular y en plural.
+
+    "envases" y "envase" → "envase"; "contenedores" y "contenedor" →
+    "contenedor"; "descartables" y "descartable" → "descartabl". No busca ser
+    una palabra correcta: el nombre del grupo usa la palabra original.
+    """
+    if len(word) > SHORT_WORD and word.endswith("s"):
+        if word.endswith(NOT_PLURAL_ENDINGS):
+            return word
+        word = word[:-1]
+    if len(word) > SHORT_WORD and word.endswith("e") and word[-2] in PLURAL_ES_AFTER:
+        word = word[:-1]
+    return word
+
+
+# Las palabras ignoradas, tal como quedan para comparar.
+_IGNORED = frozenset(word_key(word) for word in IGNORED_WORDS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,13 +141,17 @@ def group_descriptions(
         for brand in catalog.brands
         if (name := normalize(brand.name))
     ]
-    texts = [_text_to_group(text, brands) for text in unique]
-    family_texts = [_family_text(catalog, family.id) for family in catalog.families]
+    heads = [_text_to_group(text, brands) for text in unique]
+    texts = [_keys(head) for head in heads]
+    family_texts = [
+        _keys(_family_text(catalog, family.id)) for family in catalog.families
+    ]
+    readable = _readable_words(heads)
 
     vectorizer = TfidfVectorizer(
         token_pattern=TOKEN_PATTERN,
         ngram_range=(1, 2),
-        stop_words=sorted(IGNORED_WORDS),
+        stop_words=sorted(_IGNORED),
         sublinear_tf=True,
     )
     try:
@@ -142,7 +181,7 @@ def group_descriptions(
     for cluster in sorted(set(labels)):
         members = labels == cluster
         centroid = useful_vectors[members].mean(axis=0)
-        name = _unique_name(_label(centroid, vocabulary), used_names)
+        name = _unique_name(_label(centroid, vocabulary, readable), used_names)
         group = _compare(
             name,
             centroid,
@@ -167,8 +206,23 @@ def _text_to_group(description: str, brands: Sequence[re.Pattern[str]]) -> str:
     return head if _useful_words(head) else text
 
 
+def _keys(text: str) -> str:
+    """Solo las palabras que cuentan para agrupar, en su forma de comparar."""
+    return " ".join(word_key(word) for word in re.findall(TOKEN_PATTERN, text))
+
+
+def _readable_words(texts: Sequence[str]) -> dict[str, str]:
+    """Para cada forma de comparar, la palabra original que más aparece:
+    el grupo se llama "descartable", no "descartabl"."""
+    counts: dict[str, Counter[str]] = defaultdict(Counter)
+    for text in texts:
+        for word in re.findall(TOKEN_PATTERN, text):
+            counts[word_key(word)][word] += 1
+    return {key: words.most_common(1)[0][0] for key, words in counts.items()}
+
+
 def _useful_words(text: str) -> bool:
-    return any(word not in IGNORED_WORDS for word in re.findall(TOKEN_PATTERN, text))
+    return any(word not in _IGNORED for word in _keys(text).split())
 
 
 def _family_text(catalog: Catalog, family_id: int) -> str:
@@ -193,10 +247,12 @@ def _cluster(vectors: np.ndarray, group_similarity: float) -> np.ndarray:
     return labels
 
 
-def _label(centroid: np.ndarray, vocabulary: np.ndarray) -> str:
+def _label(
+    centroid: np.ndarray, vocabulary: np.ndarray, readable: dict[str, str]
+) -> str:
     """Las palabras sueltas con más peso del grupo, de mayor a menor."""
     words = [
-        str(vocabulary[index])
+        readable.get(str(vocabulary[index]), str(vocabulary[index]))
         for index in np.argsort(-centroid)
         if centroid[index] > 0 and " " not in vocabulary[index]
     ]
