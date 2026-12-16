@@ -1,0 +1,24 @@
+<%# Estado de la última descarga pedida. Mientras el worker arma el archivo,
+    Stimulus progress pide este bloque de nuevo cada 2 s (acción show). %>
+<% export_request = local_assigns[:export_request] %>
+<div id="export-status" role="status" class="mb-3"
+     <% if export_request&.in_progress? %>
+       data-controller="progress"
+       data-progress-url-value="<%= export_path(Current.organization, export_request) %>"
+       data-progress-active-value="true"
+     <% end %>>
+  <% if local_assigns[:error] %>
+    <div class="alert alert-bad"><%= t("exports.status.invalid", errors: local_assigns[:error]) %></div>
+  <% elsif export_request %>
+    <% if export_request.in_progress? %>
+      <p class="note"><%= t("exports.status.preparing") %></p>
+    <% elsif export_request.failed? %>
+      <div class="alert alert-bad"><%= t("exports.status.failed") %></div>
+    <% elsif export_request.downloadable? %>
+      <%= link_to t("exports.status.ready", filename: Exports::ExportRequest::FILENAME, count: export_request.row_count),
+            download_export_path(Current.organization, export_request), class: "btn btn-sm btn-secondary", data: { turbo: false } %>
+    <% else %>
+      <p class="note"><%= t("exports.status.expired") %></p>
+    <% end %>
+  <% end %>
+</div>

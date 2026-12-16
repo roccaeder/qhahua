@@ -44,6 +44,13 @@ Rails.application.routes.draw do
     resources :records, only: :index
   end
 
+  scope "/o/:slug", module: :exports do
+    # show: avance en vivo (Turbo Stream); download: valida y redirige al archivo.
+    resources :exports, only: %i[ create show ], controller: :export_requests do
+      get :download, on: :member
+    end
+  end
+
   # Un grupo se identifica por su nombre (?name=…): no tiene tabla propia.
   scope "/o/:slug/review", module: :review, as: :review do
     get "/", to: "groups#index", as: :groups

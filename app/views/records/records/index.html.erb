@@ -35,9 +35,17 @@
     <%= form.search_field :tariff_code, value: @filter.tariff_code, placeholder: t(".tariff_code_placeholder"),
           inputmode: "numeric", class: "field field-inline w-36" %>
   </div>
+  <label class="flex h-9 items-center gap-2">
+    <%= form.check_box :hide_out_of_market, { checked: @filter.hide_out_of_market?, class: "accent-accent",
+          data: { action: "autosubmit#submit" } }, Records::Filter::CHECKED, nil %>
+    <%= Records::Filter.human_attribute_name(:hide_out_of_market) %>
+  </label>
   <%# Varios campos de texto: el navegador solo envía con Enter si hay un botón de envío. %>
   <%= form.submit t(".apply"), name: nil, class: "sr-only" %>
 <% end %>
+
+<%# Fuera del Turbo Frame: el estado de la descarga sigue a la vista aunque cambie el filtro. %>
+<%= render "exports/export_requests/status" %>
 
 <%= turbo_frame_tag "records", data: { turbo_action: "advance" } do %>
   <% if @page.nil? %>
@@ -48,7 +56,12 @@
   <% elsif @page.records.empty? %>
     <p class="text-muted"><%= @filter.empty? && params[:after].blank? ? t(".empty_html", upload_path: import_batches_path(Current.organization)) : t(".no_matches") %></p>
   <% else %>
-    <p class="note mb-2" id="records-count"><%= t(".count", count: @page.total) %></p>
+    <div class="mb-2 flex items-center justify-between gap-3">
+      <p class="note" id="records-count"><%= t(".count", count: @page.total) %></p>
+      <%# Dentro del frame: el botón siempre lleva el filtro que se está viendo. %>
+      <%= button_to t(".download"), exports_path(Current.organization), params: @filter.to_params,
+            class: "btn btn-sm btn-secondary", form: { data: { turbo_stream: true }, id: "export-form" } %>
+    </div>
     <div class="card overflow-x-auto">
       <table class="table">
         <thead>
