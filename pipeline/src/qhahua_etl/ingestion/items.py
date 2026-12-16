@@ -39,6 +39,7 @@ ITEM_COLUMNS: tuple[str, ...] = (
     "review_reason",
     "candidate_family_ids",
     "description_group",
+    "out_of_market",
     "is_outlier",
 )
 TABLE_COLUMNS = ("organization_id", "import_batch_id", *ITEM_COLUMNS, "row_errors")
@@ -83,6 +84,7 @@ RECLASSIFIED_COLUMNS: tuple[str, ...] = (
     "review_reason",
     "candidate_family_ids",
     "description_group",
+    "out_of_market",
     "is_outlier",
 )
 

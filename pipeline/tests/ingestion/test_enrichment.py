@@ -218,6 +218,24 @@ def test_reclassify_remembers_the_decisions_of_the_review() -> None:
     assert row["description_group"] is None
 
 
+def test_an_out_of_market_description_stays_classified_and_is_marked() -> None:
+    catalog = Catalog(
+        rules=(),
+        materials=(),
+        brands=(),
+        decisions=(Decision("TERMO ESCOLAR", JARRA, out_of_market=True),),
+    )
+
+    rows = reclassify(
+        loaded((1, "Termo escolar", "10"), (1, "ALINEADOR DENTAL", "20")), catalog
+    )
+
+    assert rows.select("product_family_id", "fob_usd", "out_of_market").rows() == [
+        (JARRA, Decimal("10"), True),
+        (None, Decimal("20"), False),
+    ]
+
+
 def test_reclassify_looks_for_odd_prices_within_each_batch() -> None:
     usual = [(1, "TERMO", "1")] * (OUTLIER_MIN_GROUP - 1)
 
