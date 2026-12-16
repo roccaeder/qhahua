@@ -12,36 +12,38 @@ es:
         slug: "Identificador en la URL"
       identity/membership:
         role: "Rol"
+      # Los tres niveles se llaman Segmento › Categoría › Subcategoría en la
+      # interfaz; en el código siguen siendo Category › Subcategory › ProductFamily.
       catalog/category:
         name: "Nombre"
-        subcategories: "subcategorías"
-        subcategories_count: "Subcategorías"
+        subcategories: "categorías"
+        subcategories_count: "Categorías"
       catalog/subcategory:
         name: "Nombre"
-        category: "Categoría"
-        category_id: "Categoría"
-        product_families: "familias"
-        product_families_count: "Familias"
+        category: "Segmento"
+        category_id: "Segmento"
+        product_families: "subcategorías"
+        product_families_count: "Subcategorías"
       catalog/product_family:
         name: "Nombre"
         classification_rules: "reglas"
-        subcategory: "Subcategoría"
-        subcategory_id: "Subcategoría"
+        subcategory: "Categoría"
+        subcategory_id: "Categoría"
         unit: "Unidad"
         unit_id: "Unidad"
       catalog/unit:
         name: "Nombre"
         symbol: "Abreviatura"
-        product_families: "familias"
-        product_families_count: "Familias"
+        product_families: "subcategorías"
+        product_families_count: "Subcategorías"
       catalog/material:
         name: "Nombre"
       catalog/brand:
         name: "Nombre"
       catalog/classification_rule:
         name: "Palabras clave"
-        product_family: "Familia"
-        product_family_id: "Familia"
+        product_family: "Subcategoría"
+        product_family_id: "Subcategoría"
       ingestion/import_batch:
         status: "Estado"
         uploaded_by: "Subido por"
@@ -50,7 +52,7 @@ es:
   activemodel:
     attributes:
       records/filter:
-        family_id: "Familia"
+        family_id: "Subcategoría"
         from: "Desde"
         to: "Hasta"
         supplier: "Proveedor"
@@ -61,7 +63,7 @@ es:
         records/filter:
           attributes:
             family_id:
-              invalid: "no es una familia válida"
+              invalid: "no es una subcategoría válida"
             tariff_code:
               invalid: "debe tener 10 dígitos"
             from:
@@ -171,10 +173,10 @@ es:
     choose: "Elige una opción"
     create_first: "Crear ahora"
     nothing_to_choose:
-      category: "Todavía no hay categorías."
-      subcategory: "Todavía no hay subcategorías."
+      category: "Todavía no hay segmentos."
+      subcategory: "Todavía no hay categorías."
       unit: "Todavía no hay unidades."
-      product_family: "Todavía no hay familias."
+      product_family: "Todavía no hay subcategorías."
     pagination: "Páginas"
     first_page: "Volver al inicio"
     next_page: "Siguientes"
@@ -185,21 +187,35 @@ es:
       in_use: "No se puede quitar: hay importaciones cargadas que lo usan."
     categories:
       index:
-        title: "Categorías"
+        title: "Segmentos"
         subtitle: "El primer nivel del catálogo."
+        new: "Nuevo segmento"
+        empty: "Todavía no hay segmentos."
+        count:
+          one: "1 segmento"
+          other: "%{count} segmentos"
+      new:
+        title: "Nuevo segmento"
+      edit:
+        title: "Editar segmento"
+    subcategories:
+      index:
+        title: "Categorías"
+        subtitle: "Cada una pertenece a un segmento."
         new: "Nueva categoría"
         empty: "Todavía no hay categorías."
         count:
           one: "1 categoría"
           other: "%{count} categorías"
+        all_parents: "Todos los segmentos"
       new:
         title: "Nueva categoría"
       edit:
         title: "Editar categoría"
-    subcategories:
+    product_families:
       index:
         title: "Subcategorías"
-        subtitle: "Cada una pertenece a una categoría."
+        subtitle: "Cada una pertenece a una categoría y se compara en una unidad."
         new: "Nueva subcategoría"
         empty: "Todavía no hay subcategorías."
         count:
@@ -210,20 +226,6 @@ es:
         title: "Nueva subcategoría"
       edit:
         title: "Editar subcategoría"
-    product_families:
-      index:
-        title: "Familias"
-        subtitle: "Cada una pertenece a una subcategoría y se compara en una unidad."
-        new: "Nueva familia"
-        empty: "Todavía no hay familias."
-        count:
-          one: "1 familia"
-          other: "%{count} familias"
-        all_parents: "Todas las subcategorías"
-      new:
-        title: "Nueva familia"
-      edit:
-        title: "Editar familia"
     units:
       index:
         title: "Unidades"
@@ -266,13 +268,13 @@ es:
     classification_rules:
       index:
         title: "Reglas"
-        subtitle: "Si la descripción contiene estas palabras, la fila es de esa familia. Si coinciden varias, gana la de más palabras."
+        subtitle: "Si la descripción contiene estas palabras, la fila es de esa subcategoría. Si coinciden varias, gana la de más palabras."
         new: "Nueva regla"
         empty: "Todavía no hay reglas."
         count:
           one: "1 regla"
           other: "%{count} reglas"
-        all_parents: "Todas las familias"
+        all_parents: "Todas las subcategorías"
       new:
         title: "Nueva regla"
       edit:
@@ -286,7 +288,7 @@ es:
         subtitle: "Todas las importaciones cargadas, de la más reciente a la más antigua."
         filters: "Filtros"
         apply: "Aplicar filtros"
-        all_families: "Todas las familias"
+        all_families: "Todas las subcategorías"
         all_countries: "Todos los países"
         supplier_placeholder: "Nombre exacto"
         tariff_code_placeholder: "10 dígitos"
@@ -298,7 +300,7 @@ es:
         no_matches: "Nada coincide con los filtros."
         declared_on: "Fecha"
         description: "Descripción comercial"
-        family: "Familia"
+        family: "Subcategoría"
         supplier: "Proveedor"
         country: "País"
         tariff_code: "Partida"
@@ -457,9 +459,9 @@ es:
       market: "Mercado"
       analysis: "Análisis"
       members: "Miembros"
-      categories: "Categorías"
-      subcategories: "Subcategorías"
-      product_families: "Familias"
+      categories: "Segmentos"
+      subcategories: "Categorías"
+      product_families: "Subcategorías"
       units: "Unidades"
       materials: "Materiales"
       brands: "Marcas"

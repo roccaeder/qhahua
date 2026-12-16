@@ -52,7 +52,7 @@ class Records::FilterTest < ActiveSupport::TestCase
 
     assert_not filter.valid?
     assert_equal [ "debe tener 10 dígitos" ], filter.errors[:tariff_code]
-    assert_equal [ "no es una familia válida" ], filter.errors[:family_id]
+    assert_equal [ "no es una subcategoría válida" ], filter.errors[:family_id]
   end
 
   test "validating never queries the database" do

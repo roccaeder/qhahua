@@ -48,7 +48,7 @@ class Catalog::TaxonomyTest < ActiveSupport::TestCase
     subcategory.product_families.create!(name: "Chicos", unit: litre)
 
     assert_not litre.destroy
-    assert_includes litre.errors.full_messages.to_sentence, "familias"
+    assert_includes litre.errors.full_messages.to_sentence, "existen subcategorías"
   end
 
   test "cannot be associated with records of another organization" do
@@ -66,7 +66,7 @@ class Catalog::TaxonomyTest < ActiveSupport::TestCase
 
     assert_not category.destroy
     assert_not subcategory.destroy
-    assert_includes category.errors.full_messages.to_sentence, "subcategorías"
+    assert_includes category.errors.full_messages.to_sentence, "existen categorías"
     assert family.destroy
     assert subcategory.reload.destroy
     assert category.reload.destroy
