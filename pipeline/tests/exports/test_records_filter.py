@@ -72,8 +72,18 @@ def test_another_organization_rows_never_come(
 
 @pytest.mark.parametrize(
     "filter_params",
-    [{"color": "rojo"}, {"from": "2026-02-31"}, {"family_id": "tres"}],
-    ids=["campo desconocido", "fecha imposible", "subcategoría no numérica"],
+    [
+        {"color": "rojo"},
+        {"from": "2026-02-31"},
+        {"family_id": "tres"},
+        {"classification": "todas"},
+    ],
+    ids=[
+        "campo desconocido",
+        "fecha imposible",
+        "subcategoría no numérica",
+        "clasificación desconocida",
+    ],
 )
 def test_an_invalid_filter_fails_without_retrying(
     filter_params: dict[str, str],

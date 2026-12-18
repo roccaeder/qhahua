@@ -49,6 +49,8 @@ module Records
         scope = scope.where(origin_country: filter.country) if filter.country.present?
         scope = scope.where(tariff_code: filter.tariff_code) if filter.tariff_code.present?
         scope = scope.where(out_of_market: false) if filter.hide_out_of_market?
+        scope = scope.where.not(product_family_id: nil) if filter.classification == "classified"
+        scope = scope.where(product_family_id: nil) if filter.classification == "unclassified"
         scope
       end
 

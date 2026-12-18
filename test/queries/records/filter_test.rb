@@ -55,6 +55,11 @@ class Records::FilterTest < ActiveSupport::TestCase
     assert_equal [ "no es una subcategoría válida" ], filter.errors[:family_id]
   end
 
+  test "the classification is classified, unclassified or none" do
+    assert Records::Filter.from_params("classification" => "unclassified").valid?
+    assert_not Records::Filter.from_params("classification" => "todas").valid?
+  end
+
   test "validating never queries the database" do
     queries = []
     subscriber = ->(*, payload) { queries << payload[:sql] }
