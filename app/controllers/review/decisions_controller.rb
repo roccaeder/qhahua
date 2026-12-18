@@ -1,5 +1,6 @@
 module Review
-  # Asigna un grupo a una subcategoría (existente o nueva) y vuelve a la lista.
+  # Asigna un grupo a una subcategoría (existente o nueva), lo separa o fusiona
+  # varios, y vuelve a la lista.
   class DecisionsController < ApplicationController
     include OrganizationContext
 
@@ -7,7 +8,8 @@ module Review
 
     def create
       respond_with Review.decide(organization: Current.organization, user: Current.user,
-        group: params.require(:group), family_id: params[:family_id], out_of_market: out_of_market?)
+        group: params.require(:group), family_id: params[:family_id], descriptions: chosen_descriptions,
+        out_of_market: out_of_market?)
     end
 
     # El grupo es un producto que el catálogo no tiene: se crea la subcategoría.
@@ -18,8 +20,22 @@ module Review
         unit_id: params[:unit_id], out_of_market: out_of_market?)
     end
 
+    def merge
+      result = Review.merge_groups(organization: Current.organization, user: Current.user,
+        groups: params[:groups], family_id: params[:family_id], out_of_market: out_of_market?)
+      return redirect_to(review_groups_path(Current.organization), notice: t(".merged", count: result.value.size)) if result.success?
+
+      redirect_back fallback_location: review_groups_path(Current.organization), alert: failure_message(result)
+    end
+
     private
       def out_of_market? = params[:out_of_market] == "1"
+
+      # El formulario del grupo marca cada descripción; sin la marca se asigna
+      # el grupo entero. Si desmarcan todas, no se asigna nada.
+      def chosen_descriptions
+        Array(params[:descriptions]) if params[:pick_descriptions] == "1"
+      end
 
       def respond_with(result)
         if result.success?

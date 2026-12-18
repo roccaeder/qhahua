@@ -57,7 +57,9 @@ Rails.application.routes.draw do
     get "/group", to: "groups#show", as: :group
     resources :decisions, only: :create do
       post :with_new_family, on: :collection, action: :create_with_new_family
+      post :merge, on: :collection
     end
+    resources :rules, only: [ :new, :create ]
   end
 
   # Tras el login: redirige a la empresa por defecto del usuario.

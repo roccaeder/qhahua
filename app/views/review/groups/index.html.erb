@@ -31,10 +31,23 @@
 <% end %>
 
 <% if @page.records.any? %>
+  <% can_decide = allowed_to?(Review::ReviewDecision.new, :create?) %>
+  <% can_merge = can_decide && @family_labels.any? %>
+  <% if can_decide && @family_labels.empty? %>
+    <div class="callout callout-warn mb-4" id="no-families">
+      <p><%= t(".no_families") %></p>
+      <% if allowed_to?(Catalog::ProductFamily.new, :create?) %>
+        <%= link_to t(".create_family"), new_product_family_path(Current.organization), class: "btn btn-sm btn-secondary mt-2" %>
+      <% end %>
+    </div>
+  <% end %>
   <div class="card overflow-x-auto">
     <table class="table">
       <thead>
         <tr>
+          <% if can_merge %>
+            <th scope="col"><span class="sr-only"><%= t(".pick") %></span></th>
+          <% end %>
           <th scope="col"><%= t(".group") %></th>
           <th scope="col"><%= t(".suggestion") %></th>
           <th scope="col" class="num"><%= t(".rows") %></th>
@@ -45,6 +58,9 @@
       <tbody>
         <% @page.records.each do |group| %>
           <tr>
+            <% if can_merge %>
+              <td><%= check_box_tag "groups[]", group.name, false, form: "merge-form", id: nil, class: "accent-accent", aria: { label: group.name } %></td>
+            <% end %>
             <td class="max-w-64 truncate font-medium" title="<%= group.name %>"><%= group.name %></td>
             <td><%= render "suggestion", group: group %></td>
             <td class="num"><%= number_with_delimiter(group.rows_count) %></td>
@@ -58,6 +74,19 @@
     </table>
     <% if @page.next_cursor %>
       <%= link_to t(".more"), review_groups_path(Current.organization, after: @page.next_cursor), class: "btn btn-sm btn-secondary mt-2.5" %>
+    <% end %>
+
+    <% if can_merge %>
+      <%= form_with url: merge_review_decisions_path(Current.organization), id: "merge-form",
+            class: "mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4" do |form| %>
+        <div class="grid gap-1">
+          <%= form.label :family_id, t(".merge_label") %>
+          <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
+                { include_blank: t("catalog.choose") }, required: true, class: "field" %>
+        </div>
+        <%= form.submit t(".merge"), class: "btn btn-primary" %>
+        <p class="note w-full"><%= t(".merge_hint") %></p>
+      <% end %>
     <% end %>
   </div>
 <% end %>

@@ -5,9 +5,16 @@
 <div class="split">
   <section class="card overflow-x-auto self-start">
     <h2 class="card-title"><%= t(".examples") %></h2>
+    <% can_decide = allowed_to?(Review::ReviewDecision.new, :create?) && @family_labels.any? %>
+    <% if can_decide %>
+      <p class="note mb-2"><%= t(".split_hint") %></p>
+    <% end %>
     <table class="table">
       <thead>
         <tr>
+          <% if can_decide %>
+            <th scope="col"><span class="sr-only"><%= t(".pick") %></span></th>
+          <% end %>
           <th scope="col"><%= t(".description") %></th>
           <th scope="col" class="num"><%= t("review.groups.index.rows") %></th>
           <th scope="col" class="num"><%= t("review.groups.index.fob") %></th>
@@ -16,6 +23,12 @@
       <tbody>
         <% @examples.each do |example| %>
           <tr>
+            <% if can_decide %>
+              <td>
+                <%= check_box_tag "descriptions[]", example.description, true, form: "assign-form",
+                      id: nil, class: "accent-accent", aria: { label: example.description.presence || t(".no_description") } %>
+              </td>
+            <% end %>
             <td class="max-w-96 whitespace-normal"><%= example.description.presence || t(".no_description") %></td>
             <td class="num"><%= number_with_delimiter(example.rows_count) %></td>
             <td class="num"><%= Money.usd(example.fob_usd || 0) %></td>
@@ -36,8 +49,9 @@
       <div class="callout callout-warn"><p><%= t(".no_families") %></p></div>
     <% else %>
       <% if @family_labels.any? %>
-        <%= form_with url: review_decisions_path(Current.organization), class: "grid gap-3" do |form| %>
+        <%= form_with url: review_decisions_path(Current.organization), id: "assign-form", class: "grid gap-3" do |form| %>
           <%= form.hidden_field :group, value: @group.name %>
+          <%= form.hidden_field :pick_descriptions, value: "1" %>
           <div class="grid gap-1">
             <%= form.label :family_id, Review::ReviewDecision.human_attribute_name(:product_family_id) %>
             <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
@@ -56,6 +70,10 @@
       <% if can_create_family %>
         <%= render "new_family_form", group: @group, options: @family_options, primary: @family_labels.empty? %>
       <% end %>
+    <% end %>
+
+    <% if @family_labels.any? && allowed_to?(Catalog::ClassificationRule.new, :create?) %>
+      <%= render "rule_form", group: @group %>
     <% end %>
   </section>
 </div>
