@@ -32,7 +32,7 @@ Qhahua es un **monolito modular en Rails 8.1** (Hotwire, sin SPA) más un **work
 | **Catalog** | Taxonomía, reglas y exclusiones | tablas de catálogo | `Catalog.taxonomy_for`, `Catalog.add_rule`, evento `catalog.rule_added` |
 | **Ingestion** | Carga del Excel de Veritrade hasta dejarlo limpio | `import_batches`, `pipeline_jobs`, `normalized_import_items` | `Ingestion.register_batch`, `Ingestion.enqueue_job`, evento `ingestion.batch_completed` |
 | **Records** | Lista completa con filtros (solo lectura) | — | `Records::Filter`, `Records::SearchQuery` |
-| **Review** | Análisis manual: decisiones auditables y reversibles | `review_items`, `review_decisions` | `Review.decide`, `Review.merge_groups`, `Review.revert`, eventos `review.decided` y `review.reverted` |
+| **Review** | Análisis manual: decisiones auditables y reversibles | `review_items`, `review_decisions` | `Review.decide`, `Review.dismiss`, `Review.merge_groups`, `Review.revert`, eventos `review.decided` y `review.reverted` |
 | **Exports** | Descargas de Excel asíncronas | `export_requests` | `Exports.request(organization:, user:, filter:)` |
 | **Analytics** | Gráficos, simulador de costo puesto | vistas materializadas, `market_price_benchmarks`, `landed_cost_scenarios` | `Analytics::Dashboard.for` |
 
