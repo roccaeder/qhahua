@@ -1,0 +1,18 @@
+<div id="rule-form" class="mt-4 border-t border-line pt-4">
+  <h3 class="mb-1 font-medium"><%= t("review.groups.show.rule") %></h3>
+  <p class="note mb-3"><%= t("review.groups.show.rule_hint") %></p>
+  <%= form_with url: new_review_rule_path(Current.organization), method: :get, class: "grid gap-3" do |form| %>
+    <%= form.hidden_field :group, value: group.name %>
+    <div class="grid gap-1">
+      <%= form.label :keywords, Catalog::ClassificationRule.human_attribute_name(:name) %>
+      <%= form.text_field :keywords, value: group.name, required: true, class: "field" %>
+    </div>
+    <div class="grid gap-1">
+      <%= form.label :family_id, Catalog::ClassificationRule.human_attribute_name(:product_family_id), for: "rule_family_id" %>
+      <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
+            { selected: group.suggested_family_id, include_blank: group.suggested_family_id ? nil : t("catalog.choose") },
+            required: true, id: "rule_family_id", class: "field" %>
+    </div>
+    <div><%= form.submit t("review.groups.show.rule_preview"), name: nil, class: "btn btn-secondary" %></div>
+  <% end %>
+</div>

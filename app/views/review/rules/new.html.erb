@@ -1,0 +1,30 @@
+<% back = @group.present? ? review_group_path(Current.organization, name: @group) : review_groups_path(Current.organization) %>
+<%= render "shared/page_header", title: t(".title"),
+      breadcrumb: [ t("navigation.items.review"), review_groups_path(Current.organization) ] %>
+
+<%= form_with url: review_rules_path(Current.organization), class: "card max-w-md space-y-4" do |form| %>
+  <%= form.hidden_field :keywords, value: @keywords %>
+  <%= form.hidden_field :family_id, value: @family_id %>
+  <%= form.hidden_field :group, value: @group %>
+
+  <dl class="grid gap-2">
+    <div>
+      <dt class="note"><%= Catalog::ClassificationRule.human_attribute_name(:name) %></dt>
+      <dd class="font-medium"><%= @keywords %></dd>
+    </div>
+    <div>
+      <dt class="note"><%= Catalog::ClassificationRule.human_attribute_name(:product_family_id) %></dt>
+      <dd><%= @family_label %></dd>
+    </div>
+  </dl>
+
+  <div class="callout <%= @impact.rows_count.zero? ? "" : "callout-warn" %>" id="rule-impact">
+    <p><%= t(".impact", count: @impact.rows_count, rows: number_with_delimiter(@impact.rows_count), fob: Money.usd(@impact.fob_usd)) %></p>
+    <p class="note mt-1"><%= t(".impact_hint") %></p>
+  </div>
+
+  <div class="flex gap-3">
+    <%= form.submit t(".confirm"), class: "btn btn-primary" %>
+    <%= link_to t("catalog.cancel"), back, class: "btn btn-secondary" %>
+  </div>
+<% end %>

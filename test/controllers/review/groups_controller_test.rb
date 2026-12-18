@@ -21,7 +21,7 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     get review_groups_path("acme")
 
     assert_response :success
-    assert_equal [ "alineador", "caja" ], css_select("tbody tr td:first-child").map { |cell| cell.text.strip }
+    assert_equal [ "alineador", "caja" ], css_select("tbody tr td.font-medium").map { |cell| cell.text.strip }
     assert_select "tbody tr:first-child .pill-accent", "Salud › Ortodoncia › Alineadores"
     assert_select "tbody tr:first-child .note", "72 %"
     assert_select "tbody tr:last-child .pill", I18n.t("review.groups.new_group")
@@ -41,7 +41,7 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
 
     get more["href"]
 
-    assert_equal [ "grupo 0" ], css_select("tbody tr td:first-child").map { |cell| cell.text.strip }
+    assert_equal [ "grupo 0" ], css_select("tbody tr td.font-medium").map { |cell| cell.text.strip }
     assert_select "a", text: I18n.t("review.groups.index.more"), count: 0
   end
 
@@ -219,6 +219,81 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{review_decisions_path("acme")}']", count: 0
 
     post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id }
+    assert_response :forbidden
+  end
+
+  test "unchecking descriptions splits the group: only the checked ones are assigned" do
+    item("alineador", "ALINEADOR DENTAL")
+    item("alineador", "ALINEADOR DE ZAPATOS")
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "alineador")
+    assert_select "input[type='checkbox'][name='descriptions[]'][form='assign-form'][checked]", 2
+
+    post review_decisions_path("acme"),
+      params: { group: "alineador", family_id: @family.id, pick_descriptions: "1", descriptions: [ "ALINEADOR DENTAL" ] }
+
+    assert_redirected_to review_groups_path("acme")
+    assert_equal [ "ALINEADOR DE ZAPATOS" ], Current.set(organization: @organization) { Review::PendingGroupsQuery.new.descriptions("alineador") }
+  end
+
+  test "unchecking every description assigns nothing" do
+    item("alineador", "ALINEADOR DENTAL")
+    sign_in_as users(:one)
+
+    post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id, pick_descriptions: "1" }
+
+    assert_equal I18n.t("review.decisions.create.unknown_descriptions"), flash[:alert]
+    assert_equal 0, Current.set(organization: @organization) { Review::DescriptionDecision.count }
+  end
+
+  test "checked groups are merged into one family" do
+    item("alineador", "ALINEADOR DENTAL")
+    item("bracket", "BRACKET METALICO")
+    sign_in_as users(:one)
+
+    get review_groups_path("acme")
+    assert_select "input[type='checkbox'][name='groups[]'][form='merge-form']", 2
+    assert_select "form#merge-form[action='#{merge_review_decisions_path("acme")}'] select[name='family_id']"
+
+    assert_enqueued_jobs 1, only: Ingestion::ReapplyJob do
+      post merge_review_decisions_path("acme"), params: { groups: [ "alineador", "bracket" ], family_id: @family.id }
+    end
+
+    assert_redirected_to review_groups_path("acme")
+    assert_equal I18n.t("review.decisions.merge.merged", count: 2), flash[:notice]
+  end
+
+  test "without families the list explains why groups cannot be merged" do
+    item("alineador", "ALINEADOR DENTAL")
+    Current.set(organization: @organization) { @family.destroy! }
+    sign_in_as users(:one)
+
+    get review_groups_path("acme")
+
+    assert_select "#no-families", text: /#{I18n.t("review.groups.index.no_families")}/
+    assert_select "#no-families a[href='#{new_product_family_path("acme")}']"
+    assert_select "#merge-form", count: 0
+  end
+
+  test "merging a single group is explained" do
+    item("alineador", "ALINEADOR DENTAL")
+    sign_in_as users(:one)
+
+    post merge_review_decisions_path("acme"), params: { groups: [ "alineador" ], family_id: @family.id }
+
+    assert_equal I18n.t("review.decisions.create.too_few_groups"), flash[:alert]
+  end
+
+  test "a viewer cannot merge" do
+    item("alineador", "ALINEADOR DENTAL")
+    Identity::Membership.create!(user: users(:two), organization: @organization, role: "viewer")
+    sign_in_as users(:two)
+
+    get review_groups_path("acme")
+    assert_select "#merge-form", count: 0
+
+    post merge_review_decisions_path("acme"), params: { groups: [ "alineador", "otro" ], family_id: @family.id }
     assert_response :forbidden
   end
 
