@@ -8,7 +8,7 @@ module Review
   #   query.summary              # => Summary: totales de la cola y avance
   #   query.groups_count         # => cuántos grupos esperan (para el menú)
   #   query.find("aligner")      # => Group o nil
-  #   query.examples("aligner")  # => [Example, …] las 5 descripciones de más FOB
+  #   query.examples("aligner")  # => [Example, …] todas sus descripciones, de más FOB
   #
   # Una fila está pendiente si no tiene subcategoría, tiene grupo y nadie
   # decidió su descripción. Al decidir, el grupo sale de la lista enseguida,
@@ -28,7 +28,6 @@ module Review
     end
 
     PAGE_SIZE = 50
-    EXAMPLES = 5
     DESCRIPTION = "COALESCE(normalized_import_items.commercial_description, '')".freeze
     SORT_FOB = "COALESCE(SUM(fob_usd), -1)".freeze
     # "1234.5_caja"; el nombre puede traer cualquier carácter, también "_".
@@ -70,9 +69,11 @@ module Review
       grouped(in_group(name)).first&.then { |values| Group.new(*values) }
     end
 
+    # Cada descripción con lo que pesa, para elegir cuáles separar del grupo.
+    # Una descripción vacía sale como "", igual que en descriptions.
     def examples(name)
-      in_group(name).group(:commercial_description).order(BY_FOB).limit(EXAMPLES)
-        .pluck(:commercial_description, Arel.sql("COUNT(*)"), Arel.sql("SUM(fob_usd)"))
+      in_group(name).group(Arel.sql(DESCRIPTION)).order(BY_FOB, Arel.sql(DESCRIPTION))
+        .pluck(Arel.sql(DESCRIPTION), Arel.sql("COUNT(*)"), Arel.sql("SUM(fob_usd)"))
         .map { |values| Example.new(*values) }
     end
 
@@ -82,8 +83,11 @@ module Review
       in_group(name).distinct.pluck(Arel.sql(DESCRIPTION))
     end
 
-    def rows_count(name)
-      in_group(name).count
+    # Las filas del grupo, o solo las de esas descripciones.
+    def rows_count(name, descriptions: nil)
+      scope = in_group(name)
+      scope = scope.where("#{DESCRIPTION} IN (?)", descriptions) if descriptions
+      scope.count
     end
 
     private
