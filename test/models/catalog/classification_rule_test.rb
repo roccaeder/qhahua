@@ -38,6 +38,15 @@ class Catalog::ClassificationRuleTest < ActiveSupport::TestCase
     assert_equal "termo de acero", rule.match_key
   end
 
+  test "a single generic word is blocked, with another word it is allowed" do
+    rule = Catalog::ClassificationRule.new(name: " CAJAS ", product_family: @family)
+
+    assert_not rule.valid?
+    assert rule.errors.added?(:name, :generic, word: "cajas")
+    assert Catalog::ClassificationRule.new(name: "caja almacenamiento", product_family: @family).valid?
+    assert Catalog::ClassificationRule.new(name: "termo", product_family: @family).valid?
+  end
+
   test "another organization can use the same keywords" do
     Catalog::ClassificationRule.create!(name: "termo", product_family: @family)
 

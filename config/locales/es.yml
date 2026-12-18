@@ -50,6 +50,12 @@ es:
         status: "Estado"
         uploaded_by: "Subido por"
         created_at: "Fecha de subida"
+    errors:
+      models:
+        catalog/classification_rule:
+          attributes:
+            name:
+              generic: "no puede ser solo «%{word}»: es muy genérica; agrega otra palabra que diga qué producto es"
 
   activemodel:
     attributes:
@@ -340,6 +346,12 @@ es:
         fob: "FOB"
         review: "Revisar"
         more: "Ver más"
+        pick: "Elegir"
+        merge_label: "Asignar los grupos marcados a"
+        merge: "Asignar los marcados"
+        merge_hint: "Marca dos o más grupos que son el mismo producto: quedan juntos en una subcategoría."
+        no_families: "Todavía no hay subcategorías: para asignar o fusionar grupos hace falta al menos una. También puedes crearla desde la página de un grupo."
+        create_family: "Crear subcategoría"
         progress:
           one: "1 grupo decidido · %{percent} % del FOB clasificado"
           other: "%{count} grupos decididos · %{percent} % del FOB clasificado"
@@ -352,7 +364,9 @@ es:
       show:
         subtitle: "%{rows} filas · %{fob} FOB"
         resolved: "Ese grupo ya no tiene filas por revisar."
-        examples: "Descripciones con más FOB"
+        examples: "Descripciones del grupo"
+        pick: "Asignar esta descripción"
+        split_hint: "Desmarca las que no son de este producto: siguen pendientes en el grupo."
         description: "Descripción comercial"
         no_description: "(sin descripción)"
         assign: "Asignar a una subcategoría"
@@ -374,11 +388,32 @@ es:
         family_name_hint: "Viene con el nombre del grupo: corrígelo si hace falta."
         unit: "Unidad de precio"
         create_and_assign: "Crear y asignar"
+        rule: "Guardar como regla"
+        rule_hint: "Las próximas cargas que tengan estas palabras irán solas a la subcategoría. Antes de guardar ves cuántas filas cambian."
+        rule_preview: "Ver impacto"
     decisions:
       create:
         assigned: "«%{group}» quedó asignado. Sus filas se reclasifican en unos segundos."
         unknown_family: "Elige una subcategoría del catálogo."
         group_not_found: "Ese grupo ya no tiene filas por revisar."
+        unknown_descriptions: "Marca al menos una descripción del grupo."
+        too_few_groups: "Marca al menos dos grupos para asignarlos juntos."
+      merge:
+        merged:
+          one: "1 grupo quedó asignado. Sus filas se reclasifican en unos segundos."
+          other: "%{count} grupos quedaron asignados juntos. Sus filas se reclasifican en unos segundos."
+    rules:
+      new:
+        title: "Guardar como regla"
+        incomplete: "Escribe las palabras clave y elige una subcategoría."
+        impact:
+          zero: "Ninguna fila cargada cambiaría de subcategoría."
+          one: "1 fila cambiaría de subcategoría (%{fob} FOB)."
+          other: "%{rows} filas cambiarían de subcategoría (%{fob} FOB)."
+        impact_hint: "Cuenta las filas con todas las palabras. Las decididas a mano no cambian. Al reclasificar, el worker puede sumar algunas por parecido (plurales)."
+        confirm: "Guardar regla"
+      create:
+        added: "Regla guardada. Las filas se reclasifican en unos segundos."
 
   ingestion:
     statuses:
