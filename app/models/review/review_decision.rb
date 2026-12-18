@@ -1,12 +1,16 @@
 module Review
   # El historial de la revisión: quién asignó qué grupo a qué subcategoría,
-  # cuándo, y a cuántas descripciones y filas alcanzó en ese momento.
+  # cuándo, y a cuántas descripciones y filas alcanzó en ese momento. Una
+  # decisión deshecha se queda en el historial con quién la deshizo y cuándo.
   class ReviewDecision < ApplicationRecord
     include OrganizationScoped
 
     belongs_to :user
+    belongs_to :reverted_by, class_name: "User", optional: true
 
-    scope :recent, ->(limit) { includes(:user).order(created_at: :desc, id: :desc).limit(limit) }
+    scope :recent, ->(limit) { includes(:user, :reverted_by).order(created_at: :desc, id: :desc).limit(limit) }
+
+    def reverted? = reverted_at.present?
 
     validates :description_group, :product_family_id, presence: true
     validates :descriptions_count, :rows_count, numericality: { only_integer: true, greater_than: 0 }

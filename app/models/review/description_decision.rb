@@ -6,6 +6,8 @@ module Review
     include OrganizationScoped
 
     belongs_to :decided_by, class_name: "User"
+    # La decisión que la guardó: deshacerla borra estas descripciones.
+    belongs_to :review_decision, optional: true
 
     validates :description, :product_family_id, presence: true
   end
