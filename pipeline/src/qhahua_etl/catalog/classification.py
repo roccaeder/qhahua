@@ -55,7 +55,12 @@ class Ambiguous:
     method: Method
 
 
-type Verdict = Match | Ambiguous | None
+@dataclass(frozen=True, slots=True)
+class Dismissed:
+    """Una persona decidió no clasificarla: sin subcategoría y sin grupo."""
+
+
+type Verdict = Match | Ambiguous | Dismissed | None
 
 
 class ClassificationStrategy(Protocol):
@@ -134,8 +139,13 @@ class MemoryStrategy:
         }
 
     def classify(self, description_words: Sequence[str]) -> Verdict:
-        family = self._families.get(tuple(description_words))
-        return None if family is None else Match(family, FULL_CONFIDENCE, Method.MANUAL)
+        key = tuple(description_words)
+        if key not in self._families:
+            return None
+        family = self._families[key]
+        if family is None:
+            return Dismissed()
+        return Match(family, FULL_CONFIDENCE, Method.MANUAL)
 
 
 class RuleStrategy:
@@ -243,10 +253,13 @@ class Classifier:
         )
 
 
-def _to_classification(verdict: Match | Ambiguous) -> Classification:
+def _to_classification(verdict: Match | Ambiguous | Dismissed) -> Classification:
     match verdict:
         case Match(product_family_id, confidence, method):
             return Classification(product_family_id, confidence, method, None)
+        case Dismissed():
+            # Sin motivo de revisión: así no se agrupa ni vuelve a la cola.
+            return Classification(None, None, Method.MANUAL, None)
         case Ambiguous(candidate_family_ids, method):
             return Classification(
                 product_family_id=None,

@@ -218,6 +218,26 @@ def test_reclassify_remembers_the_decisions_of_the_review() -> None:
     assert row["description_group"] is None
 
 
+def test_a_dismissed_description_is_left_without_family_and_without_group() -> None:
+    catalog = Catalog(
+        rules=(),
+        materials=(),
+        brands=(),
+        decisions=(Decision("REPUESTO SUELTO", None),),
+    )
+
+    rows = reclassify(
+        loaded((1, "Repuesto suelto", "10"), (1, "REPUESTO SUELTO", "20")), catalog
+    )
+
+    assert rows.select(
+        "product_family_id",
+        "classification_method",
+        "review_reason",
+        "description_group",
+    ).unique().rows() == [(None, "manual", None, None)]
+
+
 def test_an_out_of_market_description_stays_classified_and_is_marked() -> None:
     catalog = Catalog(
         rules=(),

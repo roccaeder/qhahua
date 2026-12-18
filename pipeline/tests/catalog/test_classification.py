@@ -9,6 +9,7 @@ from qhahua_etl.catalog import (
     ClassificationStrategy,
     Classifier,
     Decision,
+    Dismissed,
     Match,
     MemoryStrategy,
     Method,
@@ -130,6 +131,11 @@ class TestMemoryStrategy:
     def test_a_different_description_is_not_remembered(self) -> None:
         assert self.classify("CAJA ORGANIZADORA 50 L") is None
 
+    def test_a_description_left_unclassified_is_remembered_as_dismissed(self) -> None:
+        strategy = MemoryStrategy((Decision("REPUESTO SUELTO", None),))
+
+        assert strategy.classify(words_of("repuesto suelto")) == Dismissed()
+
 
 class TestClassifier:
     classifier = Classifier.for_catalog(Catalog(rules=RULES, materials=(), brands=()))
@@ -147,6 +153,25 @@ class TestClassifier:
         assert result == Classification(
             product_family_id=MUG,
             confidence=1.0,
+            method=Method.MANUAL,
+            review_reason=None,
+        )
+
+    def test_a_dismissed_description_is_not_classified_nor_sent_to_review(
+        self,
+    ) -> None:
+        catalog = Catalog(
+            rules=RULES,
+            materials=(),
+            brands=(),
+            decisions=(Decision("TERMO ACERO 24OZ", None),),
+        )
+
+        result = Classifier.for_catalog(catalog).classify("termo acero 24oz")
+
+        assert result == Classification(
+            product_family_id=None,
+            confidence=None,
             method=Method.MANUAL,
             review_reason=None,
         )

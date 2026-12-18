@@ -57,7 +57,7 @@ class CatalogSeed:
         self,
         organization_id: int,
         description: str,
-        family_id: int,
+        family_id: int | None,
         *,
         out_of_market: bool = False,
     ) -> int:
@@ -75,7 +75,7 @@ class CatalogSeed:
             out_of_market=out_of_market,
         )
 
-    def _insert(self, table: str, **values: str | int) -> int:
+    def _insert(self, table: str, **values: str | int | None) -> int:
         columns = [*values, "created_at", "updated_at"]
         query = psycopg.sql.SQL(
             "INSERT INTO {table} ({columns}) VALUES ({values}, now(), now()) "
