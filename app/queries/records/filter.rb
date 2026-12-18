@@ -10,7 +10,9 @@ module Records
     include ActiveModel::Model
     include ActiveModel::Attributes
 
-    KEYS = %w[family_id from to supplier country tariff_code hide_out_of_market].freeze
+    KEYS = %w[family_id from to supplier country tariff_code hide_out_of_market classification].freeze
+    # Con subcategoría, o sin ella (pendientes de revisión y "no clasificar").
+    CLASSIFICATIONS = %w[classified unclassified].freeze
     DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
     TARIFF_CODE_FORMAT = /\A\d{10}\z/
     ID_FORMAT = /\A[1-9]\d*\z/
@@ -24,6 +26,7 @@ module Records
     validates :family_id, format: { with: ID_FORMAT }, allow_blank: true
     validates :tariff_code, format: { with: TARIFF_CODE_FORMAT }, allow_blank: true
     validates :hide_out_of_market, inclusion: { in: [ CHECKED ] }, allow_blank: true
+    validates :classification, inclusion: { in: CLASSIFICATIONS }, allow_blank: true
     validate :dates_are_dates
     validate :from_before_to
 

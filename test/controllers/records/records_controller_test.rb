@@ -67,6 +67,24 @@ class Records::RecordsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#export-status"
   end
 
+  test "shows only classified or only unclassified records, and the Excel carries it" do
+    item(commercial_description: "TERMO DE ACERO", product_family_id: @family.id)
+    item(commercial_description: "REPUESTO SUELTO")
+    sign_in_as users(:one)
+
+    get records_path("acme", classification: "unclassified")
+
+    assert_select "tbody tr", 1
+    assert_select "tbody td", text: "REPUESTO SUELTO"
+    assert_select "#records-filters select[name='classification'] option[selected][value='unclassified']"
+    assert_select "form#export-form input[name='classification'][value='unclassified']"
+
+    get records_path("acme", classification: "classified")
+
+    assert_select "tbody tr", 1
+    assert_select "tbody td", text: "Menaje › Termos › Termo"
+  end
+
   test "an invalid filter shows its errors and no table" do
     item(declared_on: "2026-02-01")
     sign_in_as users(:one)

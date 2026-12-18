@@ -35,6 +35,12 @@
     <%= form.search_field :tariff_code, value: @filter.tariff_code, placeholder: t(".tariff_code_placeholder"),
           inputmode: "numeric", class: "field field-inline w-36" %>
   </div>
+  <div class="grid gap-1">
+    <%= form.label :classification, Records::Filter.human_attribute_name(:classification), class: "note" %>
+    <%= form.select :classification, Records::Filter::CLASSIFICATIONS.map { |value| [ t(".classifications.#{value}"), value ] },
+          { include_blank: t(".all_classifications"), selected: @filter.classification },
+          class: "field field-inline", data: { action: "autosubmit#submit" } %>
+  </div>
   <label class="flex h-9 items-center gap-2">
     <%= form.check_box :hide_out_of_market, { checked: @filter.hide_out_of_market?, class: "accent-accent",
           data: { action: "autosubmit#submit" } }, Records::Filter::CHECKED, nil %>

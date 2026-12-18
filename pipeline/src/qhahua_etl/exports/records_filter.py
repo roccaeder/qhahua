@@ -14,6 +14,11 @@ from psycopg import sql
 from qhahua_etl.shared.errors import PermanentError
 
 CHECKED = "1"
+# Con subcategoría, o sin ella (pendientes de revisión y "no clasificar").
+CLASSIFICATIONS = {
+    "classified": "product_family_id IS NOT NULL",
+    "unclassified": "product_family_id IS NULL",
+}
 # Columnas con igualdad exacta: clave del filtro → columna de la tabla.
 EQUALS = {
     "family_id": "product_family_id",
@@ -21,7 +26,7 @@ EQUALS = {
     "country": "origin_country",
     "tariff_code": "tariff_code",
 }
-KEYS = frozenset({*EQUALS, "from", "to", "hide_out_of_market"})
+KEYS = frozenset({*EQUALS, "from", "to", "hide_out_of_market", "classification"})
 
 
 class InvalidFilter(PermanentError):
@@ -56,6 +61,8 @@ def where_clause(
         params["to"] = _date(value)
     if filter_params.get("hide_out_of_market") == CHECKED:
         conditions.append(sql.SQL("NOT out_of_market"))
+    if value := filter_params.get("classification"):
+        conditions.append(sql.SQL(_classification(value)))
     return sql.SQL(" AND ").join(conditions), params
 
 
@@ -63,6 +70,12 @@ def _id(value: str) -> int:
     if not value.isdigit():
         raise InvalidFilter(f"El filtro trae una subcategoría inválida: {value}")
     return int(value)
+
+
+def _classification(value: str) -> str:
+    if value not in CLASSIFICATIONS:
+        raise InvalidFilter(f"El filtro trae una clasificación inválida: {value}")
+    return CLASSIFICATIONS[value]
 
 
 def _date(value: str) -> date:
