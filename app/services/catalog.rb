@@ -59,4 +59,22 @@ module Catalog
       Result.failure(:invalid_family, messages: family.errors.full_messages)
     end
   end
+
+  RULE_ADDED = "catalog.rule_added".freeze
+
+  # Guarda una regla y avisa con catalog.rule_added para reclasificar las filas
+  # ya cargadas. Una sola palabra genérica ("caja") se rechaza.
+  #
+  #   Catalog.add_rule(organization: org, family_id: 3, keywords: "caja almacenamiento")
+  #   # => Result.ok(12)
+  #   # => Result.failure(:invalid_rule, messages: [ "Palabras clave no puede ser solo «caja»: …" ])
+  def add_rule(organization:, family_id:, keywords:, events: EventBus)
+    Current.set(organization: organization) do
+      rule = ClassificationRule.new(product_family: ProductFamily.find_by(id: family_id), name: keywords)
+      next Result.failure(:invalid_rule, messages: rule.errors.full_messages) unless rule.save
+
+      events.publish(RULE_ADDED, organization_id: organization.id, rule_id: rule.id)
+      Result.ok(rule.id)
+    end
+  end
 end
