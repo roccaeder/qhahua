@@ -4,6 +4,9 @@ module Review
   # reclasifique las filas. Aceptar la sugerencia es esto mismo con la
   # subcategoría sugerida.
   #
+  # Con descriptions se separa el grupo: solo esas descripciones se asignan y
+  # el resto sigue pendiente.
+  #
   # out_of_market marca el grupo como fuera de mercado: sigue clasificado y
   # cuenta en los totales; Registros lo muestra marcado. Quitar la marca es deshacer
   # la decisión (#94).
@@ -15,28 +18,41 @@ module Review
       @events = events
     end
 
-    def call(user:, group:, family_id:, out_of_market: false)
+    def call(user:, group:, family_id:, descriptions: nil, out_of_market: false)
       family_id = Integer(family_id, exception: false)
       return Result.failure(:unknown_family) unless known_family?(family_id)
 
-      descriptions = @groups.descriptions(group)
-      return Result.failure(:group_not_found) if descriptions.empty?
+      result = assign(user:, group:, family_id:, descriptions:, out_of_market:)
+      announce(result.value) if result.success?
+      result
+    end
 
-      decision = ReviewDecision.transaction do
-        rows_count = @groups.rows_count(group)
-        remember(descriptions, family_id, user, out_of_market)
-        ReviewDecision.create!(user: user, description_group: group, product_family_id: family_id,
-          descriptions_count: descriptions.size, rows_count: rows_count, out_of_market: out_of_market)
+    # Lo mismo sin avisar: quien asigna varios grupos avisa una sola vez.
+    def assign(user:, group:, family_id:, descriptions: nil, out_of_market: false)
+      pending = @groups.descriptions(group)
+      return Result.failure(:group_not_found) if pending.empty?
+
+      chosen = descriptions.nil? ? pending : descriptions.map(&:to_s).uniq
+      return Result.failure(:unknown_descriptions) if chosen.empty? || (chosen - pending).any?
+
+      ReviewDecision.transaction do
+        # Antes de recordar: una descripción recordada ya no está pendiente.
+        rows_count = @groups.rows_count(group, descriptions: chosen)
+        remember(chosen, family_id, user, out_of_market)
+        Result.ok(ReviewDecision.create!(user: user, description_group: group, product_family_id: family_id,
+          descriptions_count: chosen.size, rows_count: rows_count, out_of_market: out_of_market))
       end
+    end
+
+    def known_family?(family_id)
+      family_id && Catalog.family_labels(Current.organization).value.key?(family_id)
+    end
+
+    def announce(decision)
       @events.publish(EVENT, organization_id: Current.organization.id, review_decision_id: decision.id)
-      Result.ok(decision)
     end
 
     private
-      def known_family?(family_id)
-        family_id && Catalog.family_labels(Current.organization).value.key?(family_id)
-      end
-
       def remember(descriptions, family_id, user, out_of_market)
         DescriptionDecision.upsert_all(
           descriptions.map do |description|

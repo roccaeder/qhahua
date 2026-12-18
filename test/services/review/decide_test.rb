@@ -96,6 +96,51 @@ class Review::DecideTest < ActiveSupport::TestCase
     assert_empty @events
   end
 
+  test "splitting a group assigns only the chosen descriptions and leaves the rest pending" do
+    item("ALINEADOR DENTAL, KIT")
+    item("ALINEADOR DENTAL, KIT")
+    item("ALINEADOR DE ZAPATOS")
+
+    result = decide(family_id: @family.id, descriptions: [ "ALINEADOR DENTAL, KIT" ])
+
+    assert_equal [ 1, 2 ], [ result.value.descriptions_count, result.value.rows_count ]
+    Current.set(organization: @organization) do
+      assert_equal [ "ALINEADOR DENTAL, KIT" ], Review::DescriptionDecision.pluck(:description)
+      assert_equal [ "ALINEADOR DE ZAPATOS" ], Review::PendingGroupsQuery.new.descriptions("alineador")
+    end
+  end
+
+  test "a split without descriptions or with ones from another group is rejected" do
+    item("ALINEADOR DENTAL")
+
+    assert_equal :unknown_descriptions, decide(family_id: @family.id, descriptions: []).error
+    assert_equal :unknown_descriptions, decide(family_id: @family.id, descriptions: [ "OTRA COSA" ]).error
+    assert_equal 0, Current.set(organization: @organization) { Review::DescriptionDecision.count }
+    assert_empty @events
+  end
+
+  test "merging groups assigns all of them, one decision each, announced once" do
+    item("ALINEADOR DENTAL")
+    item("BRACKET METALICO", group: "bracket")
+    item("BRACKET CERAMICO", group: "bracket")
+
+    result = merge(groups: [ "alineador", "bracket" ])
+
+    assert_equal [ [ "alineador", 1 ], [ "bracket", 2 ] ], result.value.map { [ it.description_group, it.rows_count ] }
+    assert_equal 0, Review.pending_groups_count(organization: @organization).value
+    assert_equal 1, @events.size
+  end
+
+  test "merging needs two groups and a known family, and is all or nothing" do
+    item("ALINEADOR DENTAL")
+
+    assert_equal :too_few_groups, merge(groups: [ "alineador", "alineador" ]).error
+    assert_equal :unknown_family, merge(groups: [ "alineador", "bracket" ], family_id: "abc").error
+    assert_equal :group_not_found, merge(groups: [ "alineador", "no existe" ]).error
+    assert_equal 0, Current.set(organization: @organization) { Review::DescriptionDecision.count + Review::ReviewDecision.count }
+    assert_empty @events
+  end
+
   test "counts the pending groups of the given organization, before and after deciding" do
     item("ALINEADOR DENTAL")
 
@@ -108,14 +153,18 @@ class Review::DecideTest < ActiveSupport::TestCase
   end
 
   private
-    def decide(family_id:, out_of_market: false)
-      Review.decide(organization: @organization, user: users(:one), group: "alineador", family_id:, out_of_market:)
+    def decide(family_id:, out_of_market: false, descriptions: nil)
+      Review.decide(organization: @organization, user: users(:one), group: "alineador", family_id:, descriptions:, out_of_market:)
     end
 
-    def item(description)
+    def merge(groups:, family_id: @family.id)
+      Review.merge_groups(organization: @organization, user: users(:one), groups:, family_id:)
+    end
+
+    def item(description, group: "alineador")
       Current.set(organization: @organization) do
         Ingestion::NormalizedImportItem.create!(import_batch: @batch, excel_row: Ingestion::NormalizedImportItem.unscoped.count + 7,
-          description_group: "alineador", commercial_description: description, fob_usd: 10,
+          description_group: group, commercial_description: description, fob_usd: 10,
           classification_method: "group", review_reason: "unclassified")
       end
     end

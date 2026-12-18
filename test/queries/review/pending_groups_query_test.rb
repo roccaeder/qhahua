@@ -110,13 +110,23 @@ class Review::PendingGroupsQueryTest < ActiveSupport::TestCase
     assert_equal [ "" ], @query.descriptions("sin descripción")
   end
 
-  test "examples are the descriptions with most FOB, at most five" do
+  test "examples are every description of the group, from most to least FOB" do
     7.times { |i| item("caja", "CAJA #{i}", fob: i) }
+    item("caja", nil, fob: 100)
 
     examples = @query.examples("caja")
 
-    assert_equal Review::PendingGroupsQuery::EXAMPLES, examples.size
-    assert_equal "CAJA 6", examples.first.description
+    assert_equal [ "", "CAJA 6" ], examples.first(2).map(&:description)
+    assert_equal 8, examples.size
+  end
+
+  test "rows can be counted for some descriptions of the group" do
+    item("caja", "CAJA A")
+    item("caja", "CAJA A")
+    item("caja", "CAJA B")
+
+    assert_equal 2, @query.rows_count("caja", descriptions: [ "CAJA A" ])
+    assert_equal 3, @query.rows_count("caja")
   end
 
   test "another organization's groups are not listed" do

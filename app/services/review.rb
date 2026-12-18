@@ -8,13 +8,25 @@ module Review
   # cargas siguientes y publica review.decided para reclasificar las filas.
   #
   # out_of_market: true lo marca fuera de mercado (sigue clasificado).
+  # descriptions separa el grupo: solo esas se asignan, el resto sigue pendiente.
   #
   #   Review.decide(organization: org, user: Current.user, group: "aligner", family_id: 7)
   #   # => Result.ok(review_decision)
-  #   # => Result.failure(:unknown_family | :group_not_found)
-  def decide(organization:, user:, group:, family_id:, out_of_market: false)
+  #   # => Result.failure(:unknown_family | :group_not_found | :unknown_descriptions)
+  def decide(organization:, user:, group:, family_id:, descriptions: nil, out_of_market: false)
     Current.set(organization: organization) do
-      AssignFamily.new.call(user:, group:, family_id:, out_of_market:)
+      AssignFamily.new.call(user:, group:, family_id:, descriptions:, out_of_market:)
+    end
+  end
+
+  # Fusiona dos o más grupos en una subcategoría, todo o nada.
+  #
+  #   Review.merge_groups(organization: org, user: Current.user, groups: [ "caja", "cajon" ], family_id: 7)
+  #   # => Result.ok([ review_decision, … ])
+  #   # => Result.failure(:too_few_groups | :unknown_family | :group_not_found)
+  def merge_groups(organization:, user:, groups:, family_id:, out_of_market: false)
+    Current.set(organization: organization) do
+      MergeGroups.new.call(user:, groups:, family_id:, out_of_market:)
     end
   end
 
