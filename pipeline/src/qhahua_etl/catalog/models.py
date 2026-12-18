@@ -47,7 +47,8 @@ class Decision:
     revisión (tabla description_decisions, la escribe Rails)."""
 
     description: str
-    product_family_id: int
+    # None es "no clasificar": queda sin subcategoría y no vuelve a la revisión.
+    product_family_id: int | None
     # Fuera de mercado: sigue clasificada, pero se puede filtrar.
     out_of_market: bool = False
 

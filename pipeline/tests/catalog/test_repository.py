@@ -90,6 +90,15 @@ def test_the_postgres_repository_satisfies_the_protocol(db: Connection) -> None:
     assert repository.load(-1) == Catalog((), (), ())
 
 
+def test_loads_a_decision_without_family(db: Connection, seed: CatalogSeed) -> None:
+    org = seed.organization("Andes Uno")
+    seed.decision(org, "REPUESTO SUELTO", None)
+
+    catalog = PostgresCatalogRepository(db).load(org)
+
+    assert catalog.decisions == (Decision("REPUESTO SUELTO", None),)
+
+
 def test_loads_the_out_of_market_mark_of_a_decision(
     db: Connection, seed: CatalogSeed
 ) -> None:
