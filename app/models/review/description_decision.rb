@@ -9,6 +9,7 @@ module Review
     # La decisión que la guardó: deshacerla borra estas descripciones.
     belongs_to :review_decision, optional: true
 
-    validates :description, :product_family_id, presence: true
+    # Sin subcategoría es "no clasificar": el worker la deja sin subcategoría y sin grupo.
+    validates :description, presence: true
   end
 end

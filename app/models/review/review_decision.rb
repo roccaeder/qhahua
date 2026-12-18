@@ -12,7 +12,10 @@ module Review
 
     def reverted? = reverted_at.present?
 
-    validates :description_group, :product_family_id, presence: true
+    # "No clasificar": la persona decidió dejar el grupo sin subcategoría.
+    def dismissed? = product_family_id.nil?
+
+    validates :description_group, presence: true
     validates :descriptions_count, :rows_count, numericality: { only_integer: true, greater_than: 0 }
   end
 end

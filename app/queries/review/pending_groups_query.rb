@@ -20,7 +20,8 @@ module Review
     Group = Data.define(:name, :rows_count, :fob_usd, :suggested_family_id, :confidence)
     Example = Data.define(:description, :rows_count, :fob_usd)
     Page = Data.define(:records, :next_cursor)
-    # classified_fob_usd: el FOB de la empresa con subcategoría o ya decidido.
+    # classified_fob_usd: el FOB de la empresa con subcategoría o asignado a una.
+    # Lo marcado "no clasificar" está revisado pero no clasificado: no suma.
     Summary = Data.define(:groups_count, :rows_count, :fob_usd, :classified_fob_usd, :total_fob_usd, :decisions_count) do
       def classified_share
         total_fob_usd.positive? ? classified_fob_usd / total_fob_usd : 0
@@ -57,7 +58,7 @@ module Review
       groups_count, rows_count, fob_usd = pending.pick(Arel.sql("COUNT(DISTINCT description_group)"),
         Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(fob_usd), 0)"))
       classified_fob_usd, total_fob_usd = ImportItem.pick(
-        Arel.sql("COALESCE(SUM(fob_usd) FILTER (WHERE product_family_id IS NOT NULL OR EXISTS (#{decisions.to_sql})), 0)"),
+        Arel.sql("COALESCE(SUM(fob_usd) FILTER (WHERE product_family_id IS NOT NULL OR EXISTS (#{assigned.to_sql})), 0)"),
         Arel.sql("COALESCE(SUM(fob_usd), 0)"))
       Summary.new(groups_count:, rows_count:, fob_usd:, classified_fob_usd:, total_fob_usd:,
         decisions_count: ReviewDecision.count)
@@ -107,6 +108,8 @@ module Review
       def decisions
         DescriptionDecision.where("description_decisions.description = #{DESCRIPTION}")
       end
+
+      def assigned = decisions.where.not(product_family_id: nil)
 
       # Lo que viene después del último grupo visto. Un cursor mal formado
       # (editado a mano) vuelve a la primera página.
