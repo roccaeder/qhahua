@@ -67,6 +67,7 @@ es:
         country: "País de origen"
         tariff_code: "Partida"
         hide_out_of_market: "Ocultar fuera de mercado"
+        classification: "Clasificación"
     errors:
       models:
         records/filter:
@@ -310,6 +311,10 @@ es:
         apply: "Aplicar filtros"
         all_families: "Todas las subcategorías"
         all_countries: "Todos los países"
+        all_classifications: "Todas"
+        classifications:
+          classified: "Clasificadas"
+          unclassified: "Sin clasificar"
         supplier_placeholder: "Nombre exacto"
         tariff_code_placeholder: "10 dígitos"
         invalid: "Revisa los filtros:"
@@ -361,6 +366,7 @@ es:
         revert: "Deshacer"
         revert_confirm: "¿Deshacer la decisión sobre «%{group}»? Sus descripciones vuelven a la revisión."
         reverted: "Deshecha por %{user} · %{at}"
+        dismissed: "No clasificar"
         no_decisions: "Todavía no hay decisiones."
         decided_at: "Fecha"
         user: "Usuario"
@@ -392,6 +398,9 @@ es:
         family_name_hint: "Viene con el nombre del grupo: corrígelo si hace falta."
         unit: "Unidad de precio"
         create_and_assign: "Crear y asignar"
+        dismiss_title: "No clasificar"
+        dismiss: "No clasificar"
+        dismiss_hint: "Para lo que no va al catálogo (repuestos, muestras, productos ajenos). Sale de la cola y no vuelve en las próximas cargas; sus filas siguen en Registros sin subcategoría. Respeta las descripciones marcadas y se deshace desde el Historial."
         rule: "Guardar como regla"
         rule_hint: "Las próximas cargas que tengan estas palabras irán solas a la subcategoría. Antes de guardar ves cuántas filas cambian."
         rule_preview: "Ver impacto"
@@ -402,6 +411,8 @@ es:
         group_not_found: "Ese grupo ya no tiene filas por revisar."
         unknown_descriptions: "Marca al menos una descripción del grupo."
         too_few_groups: "Marca al menos dos grupos para asignarlos juntos."
+      dismiss:
+        dismissed: "«%{group}» quedó sin clasificar. Sale de la cola y no vuelve en las próximas cargas."
       revert:
         reverted: "Se deshizo la decisión sobre «%{group}». Sus filas vuelven a la revisión en unos segundos."
         already_reverted: "Esa decisión ya estaba deshecha."

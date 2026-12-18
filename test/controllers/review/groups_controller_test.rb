@@ -94,7 +94,7 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     get review_group_path("acme", name: "caja")
 
     assert_response :success
-    assert_select "form[action='#{review_decisions_path("acme")}']", count: 0
+    assert_select "form#assign-form select[name='family_id']", count: 0
     assert_select "form[action='#{with_new_family_review_decisions_path("acme")}']" do
       assert_select "input[name='name'][value='caja']"
       assert_select "select[name='parent_id'] option", text: "Salud › Ortodoncia"
@@ -336,6 +336,50 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     get review_groups_path("acme")
     assert_select "##{ActionView::RecordIdentifier.dom_id(decision)} form", count: 0
     post revert_review_decision_path("acme", decision)
+    assert_response :forbidden
+  end
+
+  test "no clasificar takes the checked descriptions out of the queue and shows it in the history" do
+    item("alineador", "ALINEADOR DENTAL")
+    item("alineador", "ALINEADOR DE ZAPATOS")
+    sign_in_as users(:one)
+
+    get review_group_path("acme", name: "alineador")
+    assert_select "#dismiss button[form='assign-form'][formaction='#{dismiss_review_decisions_path("acme")}'][formnovalidate]"
+
+    assert_enqueued_with(job: Ingestion::ReapplyJob, args: [ @organization.id ]) do
+      post dismiss_review_decisions_path("acme"),
+        params: { group: "alineador", pick_descriptions: "1", descriptions: [ "ALINEADOR DE ZAPATOS" ], family_id: @family.id }
+    end
+
+    assert_redirected_to review_groups_path("acme")
+    assert_equal I18n.t("review.decisions.dismiss.dismissed", group: "alineador"), flash[:notice]
+    follow_redirect!
+    assert_select "#recent-decisions td", I18n.t("review.groups.index.dismissed")
+    assert_equal [ nil ], Current.set(organization: @organization) { Review::DescriptionDecision.pluck(:product_family_id) }
+  end
+
+  test "without families a group can still be left unclassified" do
+    item("caja", "CAJA ORGANIZADORA")
+    Current.set(organization: @organization) { @family.destroy! }
+    Identity::Membership.create!(user: users(:two), organization: @organization, role: "analyst")
+    sign_in_as users(:two)
+
+    get review_group_path("acme", name: "caja")
+
+    assert_select "input[type='checkbox'][name='descriptions[]'][form='assign-form']", 1
+    assert_select "#dismiss button"
+  end
+
+  test "a viewer cannot leave a group unclassified" do
+    item("caja", "CAJA ORGANIZADORA")
+    Identity::Membership.create!(user: users(:two), organization: @organization, role: "viewer")
+    sign_in_as users(:two)
+
+    get review_group_path("acme", name: "caja")
+    assert_select "#dismiss", count: 0
+
+    post dismiss_review_decisions_path("acme"), params: { group: "caja" }
     assert_response :forbidden
   end
 
