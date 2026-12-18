@@ -67,6 +67,17 @@ class Review::PendingGroupsQueryTest < ActiveSupport::TestCase
     assert_equal 1, @query.groups_count
   end
 
+  test "a group left unclassified is reviewed but not classified" do
+    item("caja", "CAJA, 30L", fob: 100)
+    item("repuesto", "REPUESTO", fob: 300)
+    Review::DescriptionDecision.create!(description: "REPUESTO", product_family_id: nil, decided_by: users(:one))
+
+    summary = @query.summary
+
+    assert_equal [ 1, BigDecimal(100) ], [ summary.groups_count, summary.fob_usd ]
+    assert_equal 0, summary.classified_share
+  end
+
   test "without imports the classified share is zero" do
     assert_equal 0, @query.summary.classified_share
   end

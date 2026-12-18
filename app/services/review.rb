@@ -19,6 +19,16 @@ module Review
     end
   end
 
+  # "No clasificar": el grupo (o esas descripciones) sale de la cola sin
+  # subcategoría y no vuelve en las cargas siguientes.
+  #
+  #   Review.dismiss(organization: org, user: Current.user, group: "repuesto")
+  #   # => Result.ok(review_decision)
+  #   # => Result.failure(:group_not_found | :unknown_descriptions)
+  def dismiss(organization:, user:, group:, descriptions: nil)
+    Current.set(organization: organization) { DismissGroup.new.call(user:, group:, descriptions:) }
+  end
+
   # Fusiona dos o más grupos en una subcategoría, todo o nada.
   #
   #   Review.merge_groups(organization: org, user: Current.user, groups: [ "caja", "cajon" ], family_id: 7)

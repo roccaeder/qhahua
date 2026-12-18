@@ -198,6 +198,35 @@ class Review::DecideTest < ActiveSupport::TestCase
     assert_equal :not_revertible, revert(legacy).error
   end
 
+  test "dismissing remembers the descriptions without family and leaves the queue" do
+    item("ALINEADOR DENTAL")
+    item("ALINEADOR DE ZAPATOS")
+
+    result = Review.dismiss(organization: @organization, user: users(:one), group: "alineador",
+      descriptions: [ "ALINEADOR DE ZAPATOS" ])
+
+    assert result.value.dismissed?
+    Current.set(organization: @organization) do
+      assert_equal [ [ "ALINEADOR DE ZAPATOS", nil ] ], Review::DescriptionDecision.pluck(:description, :product_family_id)
+      assert_equal [ "ALINEADOR DENTAL" ], Review::PendingGroupsQuery.new.descriptions("alineador")
+    end
+    assert_equal 1, @events.size
+  end
+
+  test "reverting a dismissal brings the group back to the queue" do
+    item("ALINEADOR DENTAL")
+    decision = Review.dismiss(organization: @organization, user: users(:one), group: "alineador").value
+
+    revert(decision)
+
+    assert_equal 1, Review.pending_groups_count(organization: @organization).value
+  end
+
+  test "a missing group cannot be dismissed" do
+    assert_equal :group_not_found, Review.dismiss(organization: @organization, user: users(:one), group: "no existe").error
+    assert_empty @events
+  end
+
   test "counts the pending groups of the given organization, before and after deciding" do
     item("ALINEADOR DENTAL")
 

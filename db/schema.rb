@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -80,7 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
   create_table "description_decisions", force: :cascade do |t|
     t.bigint "organization_id", null: false
     t.text "description", null: false
-    t.bigint "product_family_id", null: false
+    t.bigint "product_family_id"
     t.bigint "decided_by_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -277,7 +277,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
     t.bigint "organization_id", null: false
     t.bigint "user_id", null: false
     t.string "description_group", null: false
-    t.bigint "product_family_id", null: false
+    t.bigint "product_family_id"
     t.integer "descriptions_count", null: false
     t.integer "rows_count", null: false
     t.datetime "created_at", null: false
