@@ -39,6 +39,12 @@ class Ingestion::EnqueueReapplyTest < ActiveSupport::TestCase
     end
   end
 
+  test "a reverted decision enqueues the reapply job" do
+    assert_enqueued_with(job: Ingestion::ReapplyJob, args: [ @organization.id ]) do
+      EventBus.publish("review.reverted", organization_id: @organization.id, review_decision_id: 1)
+    end
+  end
+
   test "a rule added from the review enqueues the reapply job" do
     assert_enqueued_with(job: Ingestion::ReapplyJob, args: [ @organization.id ]) do
       EventBus.publish("catalog.rule_added", organization_id: @organization.id, rule_id: 1)

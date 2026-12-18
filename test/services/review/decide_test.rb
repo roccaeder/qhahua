@@ -141,6 +141,63 @@ class Review::DecideTest < ActiveSupport::TestCase
     assert_empty @events
   end
 
+  test "reverting forgets its descriptions, keeps the history and announces it" do
+    item("ALINEADOR DENTAL")
+    reverted = []
+    subscriber = EventBus.subscribe(Review::RevertDecision::EVENT) { |payload| reverted << payload }
+    decision = decide(family_id: @family.id, out_of_market: true).value
+
+    result = revert(decision)
+
+    assert result.success?
+    Current.set(organization: @organization) do
+      assert_equal 0, Review::DescriptionDecision.count
+      assert_equal [ "ALINEADOR DENTAL" ], Review::PendingGroupsQuery.new.descriptions("alineador")
+      assert_equal users(:two), decision.reload.reverted_by
+      assert decision.reverted?
+    end
+    assert_equal [ { organization_id: @organization.id, review_decision_id: decision.id } ], reverted
+  ensure
+    EventBus.unsubscribe(subscriber)
+  end
+
+  test "reverting then deciding again leaves the memory as it was" do
+    item("ALINEADOR DENTAL, KIT")
+    item("ALINEADOR DE ZAPATOS")
+    memory = -> { Current.set(organization: @organization) { Review::DescriptionDecision.pluck(:description, :product_family_id, :out_of_market).sort } }
+    first = decide(family_id: @family.id, descriptions: [ "ALINEADOR DENTAL, KIT" ]).value
+    before = memory.call
+
+    revert(first)
+    decide(family_id: @family.id, descriptions: [ "ALINEADOR DENTAL, KIT" ])
+
+    assert_equal before, memory.call
+  end
+
+  test "reverting one merged group leaves the other decided" do
+    item("ALINEADOR DENTAL")
+    item("BRACKET METALICO", group: "bracket")
+    alineador, _bracket = merge(groups: [ "alineador", "bracket" ]).value
+
+    revert(alineador)
+
+    assert_equal 1, Review.pending_groups_count(organization: @organization).value
+    assert_equal [ "BRACKET METALICO" ], Current.set(organization: @organization) { Review::DescriptionDecision.pluck(:description) }
+  end
+
+  test "a decision is reverted once, and one without remembered descriptions cannot be" do
+    item("ALINEADOR DENTAL")
+    decision = decide(family_id: @family.id).value
+    revert(decision)
+    legacy = Current.set(organization: @organization) do
+      Review::ReviewDecision.create!(user: users(:one), description_group: "viejo", product_family_id: @family.id,
+        descriptions_count: 1, rows_count: 1)
+    end
+
+    assert_equal :already_reverted, revert(decision).error
+    assert_equal :not_revertible, revert(legacy).error
+  end
+
   test "counts the pending groups of the given organization, before and after deciding" do
     item("ALINEADOR DENTAL")
 
@@ -155,6 +212,10 @@ class Review::DecideTest < ActiveSupport::TestCase
   private
     def decide(family_id:, out_of_market: false, descriptions: nil)
       Review.decide(organization: @organization, user: users(:one), group: "alineador", family_id:, descriptions:, out_of_market:)
+    end
+
+    def revert(decision)
+      Review.revert(organization: @organization, user: users(:two), decision: decision)
     end
 
     def merge(groups:, family_id: @family.id)

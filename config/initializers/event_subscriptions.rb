@@ -17,6 +17,11 @@ EventBus.subscribe("review.decided") do |payload|
   Ingestion::ReapplyJob.perform_later(payload[:organization_id])
 end
 
+# Deshacer una decisión también cambia la clasificación de esas filas.
+EventBus.subscribe("review.reverted") do |payload|
+  Ingestion::ReapplyJob.perform_later(payload[:organization_id])
+end
+
 # Catalog → Ingestion: una regla nueva desde la revisión también cambia la
 # clasificación de las filas ya cargadas.
 EventBus.subscribe("catalog.rule_added") do |payload|

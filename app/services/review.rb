@@ -42,6 +42,15 @@ module Review
     end
   end
 
+  # Deshace una decisión: sus descripciones vuelven a la cola y se reclasifican.
+  #
+  #   Review.revert(organization: org, user: Current.user, decision: decision)
+  #   # => Result.ok(review_decision)
+  #   # => Result.failure(:already_reverted | :not_revertible)
+  def revert(organization:, user:, decision:)
+    Current.set(organization: organization) { RevertDecision.new.call(user:, decision:) }
+  end
+
   # Cuántos grupos esperan una decisión: el número junto a "Calidad y revisión"
   # en el menú.
   #
