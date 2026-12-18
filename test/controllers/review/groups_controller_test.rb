@@ -297,6 +297,48 @@ class Review::GroupsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "the history reverts a decision and shows who did it" do
+    item("alineador", "ALINEADOR DENTAL")
+    sign_in_as users(:one)
+    post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id }
+    decision = Current.set(organization: @organization) { Review::ReviewDecision.sole }
+
+    get review_groups_path("acme")
+    assert_select "##{ActionView::RecordIdentifier.dom_id(decision)} form[action='#{revert_review_decision_path("acme", decision)}']"
+
+    assert_enqueued_with(job: Ingestion::ReapplyJob, args: [ @organization.id ]) do
+      post revert_review_decision_path("acme", decision)
+    end
+
+    assert_redirected_to review_groups_path("acme")
+    assert_equal I18n.t("review.decisions.revert.reverted", group: "alineador"), flash[:notice]
+    follow_redirect!
+    assert_select "#pending-groups", "1"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(decision)} form", count: 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id(decision)} .note", /#{users(:one).email_address}/
+  end
+
+  test "a viewer cannot revert, and another organization's decision is not found" do
+    item("alineador", "ALINEADOR DENTAL")
+    sign_in_as users(:one)
+    post review_decisions_path("acme"), params: { group: "alineador", family_id: @family.id }
+    decision = Current.set(organization: @organization) { Review::ReviewDecision.sole }
+    foreign = Current.set(organization: identity_organizations(:globex)) do
+      Review::ReviewDecision.create!(user: users(:two), description_group: "ajeno", product_family_id: globex_family.id,
+        descriptions_count: 1, rows_count: 1)
+    end
+
+    post revert_review_decision_path("acme", foreign)
+    assert_response :not_found
+
+    Identity::Membership.create!(user: users(:two), organization: @organization, role: "viewer")
+    sign_in_as users(:two)
+    get review_groups_path("acme")
+    assert_select "##{ActionView::RecordIdentifier.dom_id(decision)} form", count: 0
+    post revert_review_decision_path("acme", decision)
+    assert_response :forbidden
+  end
+
   test "another organization's review is not reachable" do
     sign_in_as users(:one)
 
