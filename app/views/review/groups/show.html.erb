@@ -5,7 +5,7 @@
 <div class="split">
   <section class="card overflow-x-auto self-start">
     <h2 class="card-title"><%= t(".examples") %></h2>
-    <% can_decide = allowed_to?(Review::ReviewDecision.new, :create?) && @family_labels.any? %>
+    <% can_decide = allowed_to?(Review::ReviewDecision.new, :create?) %>
     <% if can_decide %>
       <p class="note mb-2"><%= t(".split_hint") %></p>
     <% end %>
@@ -45,13 +45,12 @@
     <% can_create_family = allowed_to?(Catalog::ProductFamily.new, :create?) %>
     <% if !allowed_to?(Review::ReviewDecision.new, :create?) %>
       <p class="note"><%= t(".not_allowed") %></p>
-    <% elsif @family_labels.empty? && !can_create_family %>
-      <div class="callout callout-warn"><p><%= t(".no_families") %></p></div>
     <% else %>
-      <% if @family_labels.any? %>
-        <%= form_with url: review_decisions_path(Current.organization), id: "assign-form", class: "grid gap-3" do |form| %>
-          <%= form.hidden_field :group, value: @group.name %>
-          <%= form.hidden_field :pick_descriptions, value: "1" %>
+      <%# Las casillas de descripciones y "No clasificar" usan este formulario aunque no haya subcategorías. %>
+      <%= form_with url: review_decisions_path(Current.organization), id: "assign-form", class: "grid gap-3" do |form| %>
+        <%= form.hidden_field :group, value: @group.name %>
+        <%= form.hidden_field :pick_descriptions, value: "1" %>
+        <% if @family_labels.any? %>
           <div class="grid gap-1">
             <%= form.label :family_id, Review::ReviewDecision.human_attribute_name(:product_family_id) %>
             <%= form.select :family_id, @family_labels.map { |id, label| [ label, id ] },
@@ -67,9 +66,20 @@
         <% end %>
       <% end %>
 
+      <% if @family_labels.empty? && !can_create_family %>
+        <div class="callout callout-warn"><p><%= t(".no_families") %></p></div>
+      <% end %>
+
       <% if can_create_family %>
         <%= render "new_family_form", group: @group, options: @family_options, primary: @family_labels.empty? %>
       <% end %>
+
+      <div id="dismiss" class="mt-4 border-t border-line pt-4">
+        <h3 class="mb-1 font-medium"><%= t(".dismiss_title") %></h3>
+        <p class="note mb-3"><%= t(".dismiss_hint") %></p>
+        <%= button_tag t(".dismiss"), type: "submit", form: "assign-form", formaction: dismiss_review_decisions_path(Current.organization),
+              formnovalidate: true, class: "btn btn-secondary" %>
+      </div>
     <% end %>
 
     <% if @family_labels.any? && allowed_to?(Catalog::ClassificationRule.new, :create?) %>

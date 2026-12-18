@@ -113,7 +113,7 @@
             <td class="whitespace-nowrap"><%= l(decision.created_at, format: :short) %></td>
             <td class="max-w-48 truncate" title="<%= decision.user.email_address %>"><%= decision.user.email_address %></td>
             <td class="max-w-64 truncate font-medium" title="<%= decision.description_group %>"><%= decision.description_group %></td>
-            <td><%= @family_labels[decision.product_family_id] %></td>
+            <td><%= decision.dismissed? ? t(".dismissed") : @family_labels[decision.product_family_id] %></td>
             <td class="num"><%= number_with_delimiter(decision.rows_count) %></td>
             <td class="whitespace-nowrap">
               <% if decision.reverted? %>
