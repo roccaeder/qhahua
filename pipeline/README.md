@@ -14,7 +14,12 @@ ETL_DATABASE_URL=postgresql:///qhahua_development ETL_STORAGE_ROOT=../storage \
 uv run pytest                             # tests (usan la base qhahua_test)
 uv run ruff check . && uv run ruff format .
 uv run mypy
+
+# precisión de la clasificación contra filas etiquetadas a mano (CSV descripcion,subcategoria)
+uv run python -m qhahua_etl.catalog.accuracy --organization acme ~/etiquetas.csv
 ```
+
+Las etiquetas reales no se guardan en el repo (es público): pásale la ruta del CSV.
 
 ## Variables de entorno
 
@@ -46,6 +51,7 @@ Los tests leen tablas reales. Las crea Rails: si cambia el esquema, corre `bin/r
 - `catalog/`: lee el catálogo de una empresa (reglas, materiales y marcas) con `PostgresCatalogRepository`, detrás del `Protocol` `CatalogRepository`. Toda consulta filtra por `organization_id`.
   - `normalize` limpia una descripción igual que el `match_key` de Rails.
   - `AttributeExtractor` lee capacidad (en ml), material y marca de cada descripción; si encuentra varios valores distintos, deja el dato vacío y lo marca en `ambiguous`.
+  - `accuracy.py` mide cuánto acierta la clasificación: precisión por filas y por FOB, en total y por método.
   - `Classifier.for_catalog` clasifica cada descripción: primero `RuleStrategy` (reglas exactas) y después `SimilarityStrategy` (palabras casi iguales). Lo que no clasifica sale con su motivo de revisión (`ambiguous` o `unclassified`); ninguna fila se descarta.
 
 ## Tests con Excel
