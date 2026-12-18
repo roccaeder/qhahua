@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -85,10 +85,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000003) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "out_of_market", default: false, null: false
+    t.bigint "review_decision_id"
     t.index ["decided_by_id"], name: "index_description_decisions_on_decided_by_id"
     t.index ["organization_id", "description"], name: "index_description_decisions_on_organization_id_and_description", unique: true
     t.index ["organization_id"], name: "index_description_decisions_on_organization_id"
     t.index ["product_family_id"], name: "index_description_decisions_on_product_family_id"
+    t.index ["review_decision_id"], name: "index_description_decisions_on_review_decision_id"
   end
 
   create_table "export_requests", force: :cascade do |t|
@@ -281,8 +283,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000003) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "out_of_market", default: false, null: false
+    t.datetime "reverted_at"
+    t.bigint "reverted_by_id"
     t.index ["organization_id"], name: "index_review_decisions_on_organization_id"
     t.index ["product_family_id"], name: "index_review_decisions_on_product_family_id"
+    t.index ["reverted_by_id"], name: "index_review_decisions_on_reverted_by_id"
     t.index ["user_id"], name: "index_review_decisions_on_user_id"
   end
 
@@ -335,6 +340,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000003) do
   add_foreign_key "classification_rules", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "description_decisions", "organizations"
   add_foreign_key "description_decisions", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
+  add_foreign_key "description_decisions", "review_decisions"
   add_foreign_key "description_decisions", "users", column: "decided_by_id"
   add_foreign_key "export_requests", "organizations"
   add_foreign_key "export_requests", "users", column: "requested_by_id"
@@ -356,6 +362,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000003) do
   add_foreign_key "review_decisions", "organizations"
   add_foreign_key "review_decisions", "product_families", column: ["product_family_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "review_decisions", "users"
+  add_foreign_key "review_decisions", "users", column: "reverted_by_id"
   add_foreign_key "sessions", "users"
   add_foreign_key "subcategories", "categories", column: ["category_id", "organization_id"], primary_key: ["id", "organization_id"]
   add_foreign_key "subcategories", "organizations"

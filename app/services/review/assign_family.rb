@@ -9,7 +9,7 @@ module Review
   #
   # out_of_market marca el grupo como fuera de mercado: sigue clasificado y
   # cuenta en los totales; Registros lo muestra marcado. Quitar la marca es deshacer
-  # la decisión (#94).
+  # la decisión (RevertDecision).
   class AssignFamily
     EVENT = "review.decided".freeze
 
@@ -38,9 +38,10 @@ module Review
       ReviewDecision.transaction do
         # Antes de recordar: una descripción recordada ya no está pendiente.
         rows_count = @groups.rows_count(group, descriptions: chosen)
-        remember(chosen, family_id, user, out_of_market)
-        Result.ok(ReviewDecision.create!(user: user, description_group: group, product_family_id: family_id,
-          descriptions_count: chosen.size, rows_count: rows_count, out_of_market: out_of_market))
+        decision = ReviewDecision.create!(user: user, description_group: group, product_family_id: family_id,
+          descriptions_count: chosen.size, rows_count: rows_count, out_of_market: out_of_market)
+        remember(chosen, decision)
+        Result.ok(decision)
       end
     end
 
@@ -53,11 +54,12 @@ module Review
     end
 
     private
-      def remember(descriptions, family_id, user, out_of_market)
+      def remember(descriptions, decision)
         DescriptionDecision.upsert_all(
           descriptions.map do |description|
-            { organization_id: Current.organization.id, description: description,
-              product_family_id: family_id, decided_by_id: user.id, out_of_market: out_of_market }
+            { organization_id: Current.organization.id, description: description, review_decision_id: decision.id,
+              product_family_id: decision.product_family_id, decided_by_id: decision.user_id,
+              out_of_market: decision.out_of_market }
           end,
           unique_by: %i[organization_id description]
         )
