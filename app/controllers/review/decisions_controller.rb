@@ -1,10 +1,10 @@
 module Review
-  # Asigna un grupo a una subcategoría (existente o nueva), lo separa o fusiona
-  # varios, y vuelve a la lista.
+  # Asigna un grupo a una subcategoría (existente o nueva), lo separa, fusiona
+  # varios o deshace una decisión, y vuelve a la lista.
   class DecisionsController < ApplicationController
     include OrganizationContext
 
-    before_action { authorize ReviewDecision.new, :create? }
+    before_action(except: :revert) { authorize ReviewDecision.new, :create? }
 
     def create
       respond_with Review.decide(organization: Current.organization, user: Current.user,
@@ -26,6 +26,14 @@ module Review
       return redirect_to(review_groups_path(Current.organization), notice: t(".merged", count: result.value.size)) if result.success?
 
       redirect_back fallback_location: review_groups_path(Current.organization), alert: failure_message(result)
+    end
+
+    def revert
+      decision = ReviewDecision.find(params[:id])
+      authorize decision, :revert?
+      result = Review.revert(organization: Current.organization, user: Current.user, decision: decision)
+      flash_type, message = result.success? ? [ :notice, t(".reverted", group: decision.description_group) ] : [ :alert, t(".#{result.error}") ]
+      redirect_to review_groups_path(Current.organization), flash_type => message
     end
 
     private

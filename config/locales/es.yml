@@ -356,7 +356,11 @@ es:
           one: "1 grupo decidido · %{percent} % del FOB clasificado"
           other: "%{count} grupos decididos · %{percent} % del FOB clasificado"
         progress_label: "FOB clasificado"
-        decisions: "Últimas decisiones"
+        decisions: "Historial"
+        status: "Estado"
+        revert: "Deshacer"
+        revert_confirm: "¿Deshacer la decisión sobre «%{group}»? Sus descripciones vuelven a la revisión."
+        reverted: "Deshecha por %{user} · %{at}"
         no_decisions: "Todavía no hay decisiones."
         decided_at: "Fecha"
         user: "Usuario"
@@ -398,6 +402,10 @@ es:
         group_not_found: "Ese grupo ya no tiene filas por revisar."
         unknown_descriptions: "Marca al menos una descripción del grupo."
         too_few_groups: "Marca al menos dos grupos para asignarlos juntos."
+      revert:
+        reverted: "Se deshizo la decisión sobre «%{group}». Sus filas vuelven a la revisión en unos segundos."
+        already_reverted: "Esa decisión ya estaba deshecha."
+        not_revertible: "Esa decisión es anterior al historial de deshacer y no se puede deshacer desde aquí."
       merge:
         merged:
           one: "1 grupo quedó asignado. Sus filas se reclasifican en unos segundos."

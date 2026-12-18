@@ -58,6 +58,7 @@ Rails.application.routes.draw do
     resources :decisions, only: :create do
       post :with_new_family, on: :collection, action: :create_with_new_family
       post :merge, on: :collection
+      post :revert, on: :member
     end
     resources :rules, only: [ :new, :create ]
   end

@@ -104,16 +104,25 @@
           <th scope="col"><%= t(".group") %></th>
           <th scope="col"><%= t(".family") %></th>
           <th scope="col" class="num"><%= t(".rows") %></th>
+          <th scope="col"><%= t(".status") %></th>
         </tr>
       </thead>
       <tbody>
         <% @decisions.each do |decision| %>
-          <tr>
+          <tr id="<%= dom_id(decision) %>" class="<%= "text-muted" if decision.reverted? %>">
             <td class="whitespace-nowrap"><%= l(decision.created_at, format: :short) %></td>
             <td class="max-w-48 truncate" title="<%= decision.user.email_address %>"><%= decision.user.email_address %></td>
             <td class="max-w-64 truncate font-medium" title="<%= decision.description_group %>"><%= decision.description_group %></td>
             <td><%= @family_labels[decision.product_family_id] %></td>
             <td class="num"><%= number_with_delimiter(decision.rows_count) %></td>
+            <td class="whitespace-nowrap">
+              <% if decision.reverted? %>
+                <span class="note"><%= t(".reverted", user: decision.reverted_by.email_address, at: l(decision.reverted_at, format: :short)) %></span>
+              <% elsif allowed_to?(decision, :revert?) %>
+                <%= button_to t(".revert"), revert_review_decision_path(Current.organization, decision),
+                      class: "btn btn-sm btn-ghost-danger", form: { data: { turbo_confirm: t(".revert_confirm", group: decision.description_group) } } %>
+              <% end %>
+            </td>
           </tr>
         <% end %>
       </tbody>
