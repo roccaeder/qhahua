@@ -47,7 +47,7 @@ gem "image_processing", "~> 2.2"
 gem "ruby-vips", ">= 2.2.1", require: false
 
 # Active Storage guarda los Excel en Cloudflare R2, que habla el protocolo de S3.
-gem "aws-sdk-s3", "~> 1.247", require: false
+gem "aws-sdk-s3", "~> 1.249", require: false
 
 # Traducciones al español de los mensajes estándar de Rails (validaciones, fechas, números)
 gem "rails-i18n", "~> 8.1"
